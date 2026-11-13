@@ -50,9 +50,9 @@ INGREDIENTS = [
 # (이름, 가격, 카테고리)
 MENUS = [
     ("후라이드치킨", 18000, "메인"),       # A만
-    ("양념치킨", 20000, "메인"),           # A+B
-    ("간장치킨", 20000, "메인"),           # B만
-    ("마늘간장치킨", 21000, "메인"),       # A+B
+    ("양념치킨", 20000, "메인"),          # A+B
+    ("간장치킨", 20000, "메인"),          # B만
+    ("마늘간장치킨", 21000, "메인"),      # A+B
     ("치즈볼", 5000, "사이드"),            # 공통 재료 없음
     ("감자튀김", 4000, "사이드"),          # 공통 재료 없음
     ("콜라", 2000, "음료"),                # 공통 재료 없음
@@ -60,7 +60,6 @@ MENUS = [
 ]
 
 # (메뉴명, 재료명, 필요수량)
-# 수량은 메뉴 1개 기준 예시 수량이며, 재고 차감 로직과는 별개입니다.
 RECIPES = [
     # 후라이드치킨: A만(마늘)
     ("후라이드치킨", "닭고기", 1000),
@@ -125,14 +124,7 @@ ORDER_COUNT = 30
 PURCHASE_ORDER_COUNT = 10
 RANDOM_SEED = 42
 
-# orders와 order_logs에서 사용하는 실제 PostgreSQL ENUM 값
-# 정상 주문: PAID -> IN_DELIVERY -> COMPLETED
-# 환불 주문: PAID 이후 도달한 단계에서 REFUNDED로 종료 가능
 ORDER_STATUSES = ("PAID", "IN_DELIVERY", "COMPLETED", "REFUNDED")
-
-# purchase_orders는 기존 코드처럼 PAID 상태를 사용합니다.
-# 실제 DB의 purchase_orders 상태 ENUM 정의와 일치하는지 확인하세요.
-PURCHASE_ORDER_STATUS = "PAID"
 
 
 # ============================================================
@@ -242,23 +234,19 @@ def seed_employees(cur) -> int:
 
 
 # ============================================================
-# 주문 상태 이력 생성
-# logged_at은 반드시 시간순으로 저장됩니다.
+# 주문 및 발주 상태 이력 생성 함수
 # ============================================================
-def build_order_status_history(ordered_at: datetime, now: datetime):
-    # PAID 로그도 현재 시각보다 미래가 되지 않도록 기준 시각을 보정합니다.
-    paid_at = min(ordered_at, now)
+def build_status_history(base_at: datetime, now: datetime):
+    paid_at = min(base_at, now)
     elapsed = now - paid_at
     history = [("PAID", paid_at)]
 
-    # 주문 후 20분이 지나야 배달을 시작할 수 있습니다.
     if elapsed < timedelta(minutes=20):
         return history
 
     shipping_at = paid_at + timedelta(minutes=20)
 
     if elapsed < timedelta(minutes=60):
-        # 아직 완료 시각에 도달하지 않은 주문은 PAID 또는 IN_DELIVERY입니다.
         choices = ["PAID", "IN_DELIVERY"]
         weights = [3, 7]
         if elapsed >= timedelta(minutes=6):
@@ -286,7 +274,6 @@ def build_order_status_history(ordered_at: datetime, now: datetime):
         history.append(("COMPLETED", completed_at))
         return history
 
-    # 환불 이력은 그 시점까지 실제로 도달한 상태만 포함합니다.
     refund_stages = ["after_paid"]
     if elapsed >= timedelta(minutes=26):
         refund_stages.append("after_shipping")
@@ -303,19 +290,18 @@ def build_order_status_history(ordered_at: datetime, now: datetime):
         history.append(("COMPLETED", completed_at))
         latest_event_at = completed_at
 
-    # 적어도 1분 뒤, 현재 시각 이내에서 환불 시각을 정합니다.
     max_refund_minutes = int((now - latest_event_at).total_seconds() // 60)
-    refund_minutes = random.randint(1, max_refund_minutes)
+    refund_minutes = random.randint(1, max(1, max_refund_minutes))
     refund_at = latest_event_at + timedelta(minutes=refund_minutes)
     history.append(("REFUNDED", refund_at))
 
     return history
 
+
 # ============================================================
-# 거래 데이터 (실행할 때마다 추가됨)
+# 거래 데이터 생성
 # ============================================================
 def seed_orders(cur, count: int) -> int:
-    # 기존 DB에 예전 메뉴가 남아 있어도 이번 치킨집 메뉴만 주문에 사용합니다.
     chicken_menu_names = [name for name, _, _ in MENUS]
     cur.execute(
         "SELECT menu_id, price FROM menus WHERE name = ANY(%s)",
@@ -340,8 +326,7 @@ def seed_orders(cur, count: int) -> int:
         items = [(menu_id, random.randint(1, 3), price) for menu_id, price in picked]
         total = sum(qty * price for _, qty, price in items)
 
-        # 주문 상태 이력을 먼저 만들고 마지막 상태를 orders.status에 저장합니다.
-        status_history = build_order_status_history(ordered_at, now)
+        status_history = build_status_history(ordered_at, now)
         current_status = status_history[-1][0]
 
         cur.execute(
@@ -362,7 +347,6 @@ def seed_orders(cur, count: int) -> int:
             [(order_id, menu_id, qty, price) for menu_id, qty, price in items],
         )
 
-        # PAID -> IN_DELIVERY -> COMPLETED 또는 REFUNDED 순서로 로그 저장
         cur.executemany(
             """
             INSERT INTO order_logs
@@ -408,6 +392,10 @@ def seed_purchase_orders(cur, count: int) -> int:
         ]
         total = sum(qty * price for _, qty, price in items)
 
+        # 발주도 주문과 동일한 상태 이력 로직 적용
+        status_history = build_status_history(processed_at, now)
+        current_status = status_history[-1][0]
+
         cur.execute(
             """
             INSERT INTO purchase_orders
@@ -415,7 +403,7 @@ def seed_purchase_orders(cur, count: int) -> int:
             VALUES (%s, %s, %s, %s)
             RETURNING purchase_order_id
             """,
-            (employee_id, PURCHASE_ORDER_STATUS, total, processed_at),
+            (employee_id, current_status, total, processed_at),
         )
         po_id = cur.fetchone()[0]
 
@@ -428,20 +416,23 @@ def seed_purchase_orders(cur, count: int) -> int:
             [(po_id, ing_id, qty, price) for ing_id, qty, price in items],
         )
 
-        cur.execute(
+        cur.executemany(
             """
             INSERT INTO purchase_order_logs
                 (purchase_order_id, employee_id, status, total_amount, logged_at)
             VALUES (%s, %s, %s, %s, %s)
             """,
-            (po_id, employee_id, PURCHASE_ORDER_STATUS, total, processed_at),
+            [
+                (po_id, employee_id, status, total, logged_at)
+                for status, logged_at in status_history
+            ],
         )
 
     return count
 
 
 # ============================================================
-# 검증: 메뉴별 공통 재료 패턴
+# 검증 및 출력
 # ============================================================
 def verify_patterns(cur) -> None:
     cur.execute(
@@ -489,15 +480,15 @@ def print_order_status_counts(cur) -> None:
 
     cur.execute(
         """
-        SELECT order_id, status, logged_at
-        FROM order_logs
-        ORDER BY order_id, logged_at
-        LIMIT 20
+        SELECT status, COUNT(*)
+        FROM purchase_orders
+        GROUP BY status
+        ORDER BY status
         """
     )
-    print("\n[주문 상태 변경 이력 예시 - 최대 20건]")
-    for order_id, status, logged_at in cur.fetchall():
-        print(f"  주문 {order_id:<5} | {status:<12} | {logged_at}")
+    print("\n[발주 현재 상태별 건수]")
+    for status, count in cur.fetchall():
+        print(f"  {status:<12} {count:>6}건")
 
 
 def print_counts(cur) -> None:

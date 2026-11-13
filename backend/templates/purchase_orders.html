@@ -9,7 +9,7 @@
 <!-- 1. 신규 발주 등록 카드 -->
 <div class="content-card" id="new-order">
     <h2>신규 발주 등록</h2>
-    <form action="{{ url_for('create_purchase_order') }}" method="POST" style="margin-top: 15px;">
+    <form action="{{ url_for('purchase_orders.create_order') }}" method="POST" style="margin-top: 15px;">
         <div class="form-group">
             <label>담당 직원 ID:</label>
             <input type="number" name="employee_id" placeholder="예: 1" required>

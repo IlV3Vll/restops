@@ -2,7 +2,8 @@
 CREATE TYPE order_status AS ENUM (
     'PAID',
     'IN_DELIVERY',
-    'COMPLETED'
+    'COMPLETED',
+    'REFUNDED'
 );
 
 -- 2. 기본 마스터 테이블 (부모 테이블)

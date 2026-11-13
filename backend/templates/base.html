@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>식당 운영 시스템</title>
+    <style>
+        /* 기존 CSS와 동일 */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; color: #333; display: flex; flex-direction: column; height: 100vh; }
+        header { background-color: #ffffff; border-bottom: 1px solid #e1e4e8; height: 60px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; flex-shrink: 0; }
+        .logo { font-size: 1.2rem; font-weight: bold; color: #2c3e50; }
+        .nav-links { list-style: none; display: flex; gap: 20px; }
+        .nav-links a { text-decoration: none; color: #555; font-weight: 500; padding: 8px 12px; border-radius: 4px; transition: background-color 0.2s, color 0.2s; }
+        .nav-links a:hover, .nav-links a.active { color: #007bff; background-color: #eef2f7; }
+        .container { display: flex; flex: 1; overflow: hidden; }
+        aside { width: 250px; background-color: #2c3e50; color: #ecf0f1; display: flex; flex-direction: column; padding: 20px 0; flex-shrink: 0; }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li a { display: block; color: #bdc3c7; text-decoration: none; padding: 12px 20px; transition: background-color 0.2s, color 0.2s; }
+        .sidebar-menu li a:hover { background-color: #34495e; color: #ffffff; }
+        main { flex: 1; padding: 30px; overflow-y: auto; background-color: #f8f9fa; }
+        .content-card { background: #ffffff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        
+        /* 추가된 테이블 및 폼 기본 스타일 */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e1e4e8; }
+        th { background-color: #f1f3f5; font-weight: 600; }
+        .btn { padding: 8px 14px; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-primary:hover { background-color: #0056b3; }
+        .btn-sm { padding: 4px 8px; font-size: 0.85rem; background-color: #6c757d; color: white; }
+        .form-group { margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
+        input, select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<header>
+        <div class="logo">
+            <a href="{{ url_for('index') }}" style="text-decoration: none; color: inherit;">식당 운영 시스템</a>
+        </div>
+        <nav>
+            <ul class="nav-links">
+                <!-- 홈 탭 추가 -->
+                <li><a href="{{ url_for('index') }}" class="{% if active_menu == 'home' %}active{% endif %}">홈</a></li>
+                <li><a href="#">주문</a></li>
+                <li><a href="{{ url_for('purchase_orders') }}" class="{% if active_menu == 'purchase' %}active{% endif %}">발주</a></li>
+                <li><a href="#">통계</a></li>
+                <li><a href="#">재고</a></li>
+                <li><a href="#">직원</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <aside>
+            <ul class="sidebar-menu">
+                {% block sidebar %}
+                <li><a href="#">기능1</a></li>
+                <li><a href="#">기능2</a></li>
+                {% endblock %}
+            </ul>
+        </aside>
+
+        <main>
+            {% block content %}
+            <div class="content-card">
+                <h2>메인 영역</h2>
+                <p>여기에 컨텐츠를 채워넣으시면 됩니다.</p>
+            </div>
+            {% endblock %}
+        </main>
+    </div>
+</body>
+</html>

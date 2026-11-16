@@ -42,7 +42,7 @@
             <ul class="nav-links">
                 <!-- 홈 탭 추가 -->
                 <li><a href="{{ url_for('main.index') }}" class="{% if active_menu == 'home' %}active{% endif %}">홈</a></li>
-                <li><a href="#">주문</a></li>
+                <li><a href="{{ url_for('orders.list_orders') }}" class="{% if active_menu == 'orders' %}active{% endif %}">주문</a></li>
                 <li><a href="{{ url_for('purchase_orders.list_orders') }}" class="{% if active_menu == 'purchase' %}active{% endif %}">발주</a></li>
                 <li><a href="#">통계</a></li>
                 <li><a href="#">재고</a></li>

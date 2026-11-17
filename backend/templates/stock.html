@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block sidebar %}
+<li><a href="#ingredients-list">재고 현황 조회</a></li>
+{% endblock %}
+
+{% block content %}
+<!-- 2. 발주 내역 목록 카드 -->
+<div class="content-card" id="ingredients">
+    <div class="stock-header">
+        <h2>재고 조회</h2>
+
+        <form method="GET" action="{{ url_for('stock.list_ingredients') }}" class="stock-search">
+            <input
+                type="search"
+                name="q"
+                value="{{ search_query }}"
+                placeholder="재고명 검색"
+                aria-label="재고명 검색"
+            >
+            <button type="submit">검색</button>
+
+            {% if search_query %}
+                <a href="{{ url_for('stock.list_ingredients') }}">초기화</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>재고 ID</th>
+                <th>재고명</th>
+                <th>재고 수량</th>
+                <th>단위</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ingredient in ingredients %}
+            <tr>
+                <td>#{{ ingredient.ingredient_id }}</td>
+                <td>{{ ingredient.name }}</td>
+                <td>{{ ingredient.stock_quantity }}</td>
+                <td>{{ingredient.unit }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align: center; color: #888;">등록된 재고 사항이 없습니다.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+
+{% endblock %}

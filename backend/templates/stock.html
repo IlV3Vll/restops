@@ -31,8 +31,7 @@
             <tr>
                 <th>재고 ID</th>
                 <th>재고명</th>
-                <th>재고 수량</th>
-                <th>단위</th>
+                <th>재고 수량(단위)</th>
             </tr>
         </thead>
         <tbody>
@@ -40,8 +39,7 @@
             <tr>
                 <td>#{{ ingredient.ingredient_id }}</td>
                 <td>{{ ingredient.name }}</td>
-                <td>{{ ingredient.stock_quantity }}</td>
-                <td>{{ingredient.unit }}</td>
+                <td>{{ ingredient.stock_info }}</td>
             </tr>
             {% else %}
             <tr>

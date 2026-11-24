@@ -21,42 +21,41 @@ DB_CONFIG = {
     "connect_timeout": 3,
 }
 
-# ============================================================
-# 시드 데이터 정의
-# 공통 재료 패턴 검증용:
-#   A = 마늘, B = 고춧가루
-#   A+B / A만 / B만 / 없음의 4가지 조합을 메뉴에 배정
-# ============================================================
-SHARED_A = "마늘"
-SHARED_B = "고춧가루"
-
-# (이름, 재고, 단위)
+# (이름, 카테고리, 재고, 단위)
 INGREDIENTS = [
-    ("닭고기", 20000, "g"),
-    ("튀김가루", 10000, "g"),
-    ("식용유", 15000, "ml"),
-    (SHARED_A, 3000, "g"),
-    (SHARED_B, 3000, "g"),
-    ("간장", 5000, "ml"),
-    ("물엿", 5000, "ml"),
-    ("고추장", 3000, "g"),
-    ("감자", 10000, "g"),
-    ("모짜렐라치즈", 3000, "g"),
-    ("빵가루", 3000, "g"),
-    ("콜라", 10000, "ml"),
-    ("사이다", 10000, "ml"),
+    ("닭고기", "육가공류", 20000, "g"),
+    ("튀김가루", "가공식품", 10000, "g"),
+    ("식용유", "유지류", 15000, "ml"),
+    ("마늘", "농산물", 3000, "g"),
+    ("고춧가루", "조미료", 3000, "g"),
+    ("간장", "조미료", 5000, "ml"),
+    ("물엿", "조미료", 5000, "ml"),
+    ("고추장", "조미료", 3000, "g"),
+    ("감자", "농산물", 10000, "g"),
+    ("모짜렐라치즈", "유제품", 3000, "g"),
+    ("빵가루", "가공식품", 3000, "g"),
+    ("콜라(250ml)", "음료", 10000, "개"),
+    ("콜라(500ml)", "음료", 10000, "개"),
+    ("콜라(1.5L)", "음료", 10000, "개"),
+    ("사이다(250ml)", "음료", 10000, "개"),
+    ("사이다(500ml)", "음료", 10000, "개"),
+    ("사이다(1.5L)", "음료", 10000, "개"),
 ]
 
 # (이름, 가격, 카테고리)
 MENUS = [
-    ("후라이드치킨", 18000, "메인"),       # A만
-    ("양념치킨", 20000, "메인"),          # A+B
-    ("간장치킨", 20000, "메인"),          # B만
-    ("마늘간장치킨", 21000, "메인"),      # A+B
-    ("치즈볼", 5000, "사이드"),            # 공통 재료 없음
-    ("감자튀김", 4000, "사이드"),          # 공통 재료 없음
-    ("콜라", 2000, "음료"),                # 공통 재료 없음
-    ("사이다", 2000, "음료"),              # 공통 재료 없음
+    ("후라이드치킨", 18000, "메인"),      
+    ("양념치킨", 20000, "메인"),         
+    ("간장치킨", 20000, "메인"),          
+    ("마늘간장치킨", 21000, "메인"),     
+    ("치즈볼", 5000, "사이드"),          
+    ("감자튀김", 4000, "사이드"),         
+    ("콜라(250ml)", 1000, "음료"),
+    ("콜라(500ml)", 2000, "음료"),
+    ("콜라(1.5L)", 3000, "음료"),
+    ("사이다(250ml)", 1000, "음료"),
+    ("사이다(500ml)", 2000, "음료"),
+    ("사이다(1.5L)", 3000, "음료"),
 ]
 
 # (메뉴명, 재료명, 필요수량)
@@ -65,14 +64,14 @@ RECIPES = [
     ("후라이드치킨", "닭고기", 1000),
     ("후라이드치킨", "튀김가루", 200),
     ("후라이드치킨", "식용유", 300),
-    ("후라이드치킨", SHARED_A, 10),
+    ("후라이드치킨", "마늘", 10),
 
     # 양념치킨: A+B(마늘 + 고춧가루)
     ("양념치킨", "닭고기", 1000),
     ("양념치킨", "튀김가루", 200),
     ("양념치킨", "식용유", 300),
-    ("양념치킨", SHARED_A, 10),
-    ("양념치킨", SHARED_B, 20),
+    ("양념치킨", "마늘", 10),
+    ("양념치킨", "고춧가루", 20),
     ("양념치킨", "고추장", 80),
     ("양념치킨", "물엿", 50),
 
@@ -80,15 +79,15 @@ RECIPES = [
     ("간장치킨", "닭고기", 1000),
     ("간장치킨", "튀김가루", 200),
     ("간장치킨", "식용유", 300),
-    ("간장치킨", SHARED_B, 5),
+    ("간장치킨", "고춧가루", 5),
     ("간장치킨", "간장", 80),
 
     # 마늘간장치킨: A+B
     ("마늘간장치킨", "닭고기", 1000),
     ("마늘간장치킨", "튀김가루", 200),
     ("마늘간장치킨", "식용유", 300),
-    ("마늘간장치킨", SHARED_A, 30),
-    ("마늘간장치킨", SHARED_B, 5),
+    ("마늘간장치킨", "마늘", 30),
+    ("마늘간장치킨", "고춧가루", 5),
     ("마늘간장치킨", "간장", 80),
 
     # 사이드
@@ -99,8 +98,12 @@ RECIPES = [
     ("감자튀김", "식용유", 100),
 
     # 음료
-    ("콜라", "콜라", 500),
-    ("사이다", "사이다", 500),
+    ("콜라(250ml)", "콜라(250ml)", 500),
+    ("콜라(500ml)", "콜라(500ml)",500),
+    ("콜라(1.5L)", "콜라(1.5L)", 500),
+    ("사이다(250ml)", "사이다(250ml)", 500),
+    ("사이다(500ml)", "사이다(500ml)", 500),
+    ("사이다(1.5L)", "사이다(1.5L)", 500),
 ]
 
 # (이름, 전화번호, 주소)
@@ -124,7 +127,15 @@ ORDER_COUNT = 30
 PURCHASE_ORDER_COUNT = 10
 RANDOM_SEED = 42
 
-ORDER_STATUSES = ("PAID", "IN_DELIVERY", "COMPLETED", "REFUNDED")
+ORDER_TYPES = ("HALL", "DELIVERY")
+
+HALL_STATUSES = ("PAID",)
+
+DELIVERY_STATUSES = (
+    "PAID",
+    "IN_DELIVERY",
+    "COMPLETED",
+)
 
 
 # ============================================================
@@ -132,18 +143,31 @@ ORDER_STATUSES = ("PAID", "IN_DELIVERY", "COMPLETED", "REFUNDED")
 # ============================================================
 def seed_ingredients(cur) -> int:
     inserted = 0
-    for name, stock, unit in INGREDIENTS:
-        cur.execute("SELECT 1 FROM ingredients WHERE name = %s", (name,))
+
+    for name, category, stock, unit in INGREDIENTS:
+        cur.execute(
+            "SELECT 1 FROM ingredients WHERE name = %s",
+            (name,)
+        )
+
         if cur.fetchone():
             continue
+
         cur.execute(
             """
-            INSERT INTO ingredients (name, stock_quantity, unit)
-            VALUES (%s, %s, %s)
+            INSERT INTO ingredients (
+                name,
+                category,
+                stock_quantity,
+                unit
+            )
+            VALUES (%s, %s, %s, %s)
             """,
-            (name, stock, unit),
+            (name, category, stock, unit)
         )
+
         inserted += 1
+
     return inserted
 
 
@@ -236,9 +260,47 @@ def seed_employees(cur) -> int:
 # ============================================================
 # 주문 및 발주 상태 이력 생성 함수
 # ============================================================
-def build_status_history(base_at: datetime, now: datetime):
+def build_order_status_history(
+    ordered_at: datetime,
+    now: datetime,
+    order_type: str,
+):
+    paid_at = min(ordered_at, now)
+
+    history = [("PAID", paid_at)]
+
+    # 홀 주문은 PAID 상태만 저장
+    if order_type == "HALL":
+        return history
+
+    elapsed = now - paid_at
+
+    # 결제 후 20분 미만
+    if elapsed < timedelta(minutes=20):
+        return history
+
+    # 결제 후 20분: 배달 시작
+    shipping_at = paid_at + timedelta(minutes=20)
+    history.append(("IN_DELIVERY", shipping_at))
+
+    # 결제 후 60분 미만
+    if elapsed < timedelta(minutes=60):
+        return history
+
+    # 결제 후 60분: 배달 완료
+    completed_at = shipping_at + timedelta(minutes=40)
+    history.append(("COMPLETED", completed_at))
+
+    return history
+
+#발주
+def build_purchase_status_history(
+    base_at: datetime,
+    now: datetime,
+):
     paid_at = min(base_at, now)
     elapsed = now - paid_at
+
     history = [("PAID", paid_at)]
 
     if elapsed < timedelta(minutes=20):
@@ -249,10 +311,14 @@ def build_status_history(base_at: datetime, now: datetime):
     if elapsed < timedelta(minutes=60):
         choices = ["PAID", "IN_DELIVERY"]
         weights = [3, 7]
+
         if elapsed >= timedelta(minutes=6):
             choices.append("REFUNDED")
             weights.append(1)
-        final_status = random.choices(choices, weights=weights, k=1)[0]
+
+        final_status = random.choices(
+            choices, weights=weights, k=1
+        )[0]
     else:
         final_status = random.choices(
             ["COMPLETED", "REFUNDED", "IN_DELIVERY", "PAID"],
@@ -275,44 +341,64 @@ def build_status_history(base_at: datetime, now: datetime):
         return history
 
     refund_stages = ["after_paid"]
+
     if elapsed >= timedelta(minutes=26):
         refund_stages.append("after_shipping")
+
     if elapsed >= timedelta(minutes=66):
         refund_stages.append("after_completed")
 
     refund_stage = random.choice(refund_stages)
+
     if refund_stage == "after_paid":
         history = [("PAID", paid_at)]
         latest_event_at = paid_at
+
     elif refund_stage == "after_shipping":
         latest_event_at = shipping_at
+
     else:
         history.append(("COMPLETED", completed_at))
         latest_event_at = completed_at
 
-    max_refund_minutes = int((now - latest_event_at).total_seconds() // 60)
-    refund_minutes = random.randint(1, max(1, max_refund_minutes))
-    refund_at = latest_event_at + timedelta(minutes=refund_minutes)
+    max_refund_minutes = int(
+        (now - latest_event_at).total_seconds() // 60
+    )
+
+    refund_minutes = random.randint(
+        1, max(1, max_refund_minutes)
+    )
+
+    refund_at = latest_event_at + timedelta(
+        minutes=refund_minutes
+    )
+
     history.append(("REFUNDED", refund_at))
 
     return history
-
 
 # ============================================================
 # 거래 데이터 생성
 # ============================================================
 def seed_orders(cur, count: int) -> int:
-    chicken_menu_names = [name for name, _, _ in MENUS]
+    menu_names = [name for name, _, _ in MENUS]
+
     cur.execute(
-        "SELECT menu_id, price FROM menus WHERE name = ANY(%s)",
-        (chicken_menu_names,),
+        """
+        SELECT menu_id, price
+        FROM menus
+        WHERE name = ANY(%s)
+        """,
+        (menu_names,),
     )
     menus = cur.fetchall()
+
     cur.execute("SELECT customer_id FROM customers")
     customer_ids = [row[0] for row in cur.fetchall()]
 
     if not menus:
         raise ValueError("주문에 사용할 메뉴가 없습니다.")
+
     if not customer_ids:
         raise ValueError("주문에 사용할 고객이 없습니다.")
 
@@ -320,41 +406,98 @@ def seed_orders(cur, count: int) -> int:
 
     for _ in range(count):
         customer_id = random.choice(customer_ids)
-        ordered_at = now - timedelta(days=random.uniform(0, 30))
-        picked = random.sample(menus, random.randint(1, min(3, len(menus))))
 
-        items = [(menu_id, random.randint(1, 3), price) for menu_id, price in picked]
-        total = sum(qty * price for _, qty, price in items)
+        ordered_at = now - timedelta(
+            days=random.uniform(0, 30)
+        )
 
-        status_history = build_status_history(ordered_at, now)
+        # 홀 또는 배달 주문 선택
+        order_type = random.choice(ORDER_TYPES)
+
+        picked = random.sample(
+            menus,
+            random.randint(1, min(3, len(menus))),
+        )
+
+        items = [
+            (menu_id, random.randint(1, 3), price)
+            for menu_id, price in picked
+        ]
+
+        total = sum(
+            qty * price
+            for _, qty, price in items
+        )
+
+        # 주문 유형에 맞는 상태 이력 생성
+        status_history = build_order_status_history(
+            ordered_at,
+            now,
+            order_type,
+        )
+
         current_status = status_history[-1][0]
 
         cur.execute(
             """
-            INSERT INTO orders (customer_id, status, total_amount, ordered_at)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO orders (
+                customer_id,
+                order_type,
+                status,
+                total_amount,
+                ordered_at
+            )
+            VALUES (%s, %s, %s, %s, %s)
             RETURNING order_id
             """,
-            (customer_id, current_status, total, ordered_at),
+            (
+                customer_id,
+                order_type,
+                current_status,
+                total,
+                ordered_at,
+            ),
         )
+
         order_id = cur.fetchone()[0]
 
+        # 주문 상세
         cur.executemany(
             """
-            INSERT INTO order_items (order_id, menu_id, quantity, unit_price)
+            INSERT INTO order_items (
+                order_id,
+                menu_id,
+                quantity,
+                unit_price
+            )
             VALUES (%s, %s, %s, %s)
             """,
-            [(order_id, menu_id, qty, price) for menu_id, qty, price in items],
+            [
+                (order_id, menu_id, qty, price)
+                for menu_id, qty, price in items
+            ],
         )
 
+        # 주문 상태 이력
         cur.executemany(
             """
-            INSERT INTO order_logs
-                (order_id, customer_id, status, total_amount, logged_at)
+            INSERT INTO order_logs (
+                order_id,
+                customer_id,
+                status,
+                total_amount,
+                logged_at
+            )
             VALUES (%s, %s, %s, %s, %s)
             """,
             [
-                (order_id, customer_id, status, total, logged_at)
+                (
+                    order_id,
+                    customer_id,
+                    status,
+                    total,
+                    logged_at,
+                )
                 for status, logged_at in status_history
             ],
         )
@@ -393,7 +536,10 @@ def seed_purchase_orders(cur, count: int) -> int:
         total = sum(qty * price for _, qty, price in items)
 
         # 발주도 주문과 동일한 상태 이력 로직 적용
-        status_history = build_status_history(processed_at, now)
+        status_history = build_purchase_status_history(
+            processed_at,
+            now,
+        )
         current_status = status_history[-1][0]
 
         cur.execute(
@@ -430,53 +576,23 @@ def seed_purchase_orders(cur, count: int) -> int:
 
     return count
 
-
-# ============================================================
-# 검증 및 출력
-# ============================================================
-def verify_patterns(cur) -> None:
-    cur.execute(
-        """
-        SELECT m.name,
-               COALESCE(BOOL_OR(i.name = %s), FALSE) AS has_a,
-               COALESCE(BOOL_OR(i.name = %s), FALSE) AS has_b
-        FROM menus m
-        LEFT JOIN recipes r ON r.menu_id = m.menu_id
-        LEFT JOIN ingredients i ON i.ingredient_id = r.ingredient_id
-        GROUP BY m.menu_id, m.name
-        ORDER BY has_a DESC, has_b DESC, m.menu_id
-        """,
-        (SHARED_A, SHARED_B),
-    )
-    rows = cur.fetchall()
-
-    print(f"\n[검증] 메뉴별 공통 재료 패턴 (A={SHARED_A}, B={SHARED_B})")
-    print(f"  {'메뉴':<16} | {'A':<3} | {'B':<3}")
-    print("  " + "-" * 34)
-    patterns = set()
-    for name, has_a, has_b in rows:
-        patterns.add((has_a, has_b))
-        print(
-            f"  {name:<16} | "
-            f"{'O' if has_a else '-':<3} | "
-            f"{'O' if has_b else '-':<3}"
-        )
-
-    print(f"\n  → 확인된 패턴 수: {len(patterns)} / 4 (2^2)")
-
-
 def print_order_status_counts(cur) -> None:
     cur.execute(
         """
-        SELECT status, COUNT(*)
+        SELECT order_type, status, COUNT(*)
         FROM orders
-        GROUP BY status
-        ORDER BY status
+        GROUP BY order_type, status
+        ORDER BY order_type, status
         """
     )
-    print("\n[주문 현재 상태별 건수]")
-    for status, count in cur.fetchall():
-        print(f"  {status:<12} {count:>6}건")
+
+    print("\n[주문 유형 및 상태별 건수]")
+
+    for order_type, status, count in cur.fetchall():
+        print(
+            f"  {order_type:<12} "
+            f"{status:<15} {count:>6}건"
+        )
 
     cur.execute(
         """
@@ -486,7 +602,9 @@ def print_order_status_counts(cur) -> None:
         ORDER BY status
         """
     )
+
     print("\n[발주 현재 상태별 건수]")
+
     for status, count in cur.fetchall():
         print(f"  {status:<12} {count:>6}건")
 
@@ -551,7 +669,6 @@ def seed_dataset() -> None:
             else:
                 print("주문/발주 데이터 추가를 건너뜁니다.")
 
-            verify_patterns(cur)
             print_order_status_counts(cur)
             print_counts(cur)
 

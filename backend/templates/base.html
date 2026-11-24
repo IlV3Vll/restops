@@ -46,7 +46,7 @@
                 <li><a href="{{ url_for('purchase_orders.list_orders') }}" class="{% if active_menu == 'purchase' %}active{% endif %}">발주</a></li>
                 <li><a href="#">통계</a></li>
                 <li><a href="#">재고</a></li>
-                <li><a href="#">직원</a></li>
+                <li><a href="{{ url_for('employees.list_employees') }}" class="{% if active_menu == 'employees' %}active{% endif %}">직원</a></li>
             </ul>
         </nav>
     </header>

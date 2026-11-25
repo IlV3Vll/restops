@@ -19,8 +19,7 @@ def list_ingredients():
                     SELECT 
                         ingredient_id,
                         name, 
-                        stock_quantity, 
-                        unit
+                        CONCAT(stock_quantity,'',unit ) AS stock_info
                     FROM ingredients
                     WHERE name ILIKE %s
                     ORDER BY ingredient_id DESC
@@ -32,8 +31,7 @@ def list_ingredients():
                     SELECT 
                         ingredient_id, 
                         name, 
-                        stock_quantity, 
-                        unit
+                        CONCAT(stock_quantity,'',unit ) AS stock_info
                     FROM ingredients
                     ORDER BY ingredient_id DESC
                 """)

@@ -1,33 +1,66 @@
 from flask import Blueprint, render_template, request, redirect, url_for
 from psycopg import sql
+from psycopg.rows import dict_row
 from db import get_db_connection
 
-# 'purchase_orders'라는 이름의 블루프린트 생성 (url_prefix로 공통 경로 지정 가능)
 bp = Blueprint('purchase_orders', __name__, url_prefix='/purchase-orders')
+
 
 @bp.route('/', methods=['GET'])
 def list_orders():
     conn = None
     orders = []
+    order_items = []
+
+    # 검색 날짜
+    start_date = request.args.get('start_date') or None
+    end_date = request.args.get('end_date') or None
+
+    # 처리 상태
+    status = request.args.get('status') or None
+
+    # 발주 상세
+    selected_order_ID = request.args.get('selected_order_ID', type=int) or None
+
     try:
         conn = get_db_connection()
-        with conn.cursor() as cur:
+        with conn.cursor(row_factory=dict_row) as cur:
             query_orders = sql.SQL("""
-                SELECT purchase_order_id, employee_id, status, total_amount, processed_at
+                SELECT
+                    purchase_order_id,
+                    employee_id,
+                    status,
+                    total_amount,
+                    processed_at
                 FROM purchase_orders
+                WHERE
+                    (%s::date IS NULL OR processed_at >= %s::date)
+                    AND (%s::date IS NULL OR processed_at < (%s::date + INTERVAL '1 day'))
+                    AND (%s::text IS NULL OR status::text = %s::text)
                 ORDER BY purchase_order_id DESC
             """)
-            cur.execute(query_orders)
+            cur.execute(query_orders, (
+                start_date, start_date,
+                end_date, end_date,
+                status, status
+            ))
             orders = cur.fetchall()
 
-            query_items = sql.SQL("""
-                SELECT purchase_order_item_id, purchase_order_id, ingredient_id, quantity, unit_price
-                FROM purchase_order_items
-                WHERE purchase_order_id = %s
-            """)
-            for order in orders:
-                cur.execute(query_items, (order['purchase_order_id'],))
-                order['order_items'] = cur.fetchall()
+        if selected_order_ID is not None:
+            with conn.cursor(row_factory=dict_row) as cur:
+                query_order_details = sql.SQL("""
+                    SELECT
+                        b.name AS ingredient_name,
+                        a.quantity AS quantity,
+                        a.unit_price AS unit_price,
+                        (a.unit_price * a.quantity) AS sub_total
+                    FROM purchase_order_items a
+                    JOIN ingredients b
+                      ON a.ingredient_id = b.ingredient_id
+                    WHERE a.purchase_order_id = %s
+                """)
+                cur.execute(query_order_details, (selected_order_ID,))
+                order_items = cur.fetchall()
 
     except Exception as e:
         print(f"❌ [에러] 데이터베이스 조회 중 오류가 발생했습니다: {e}")
@@ -35,14 +68,23 @@ def list_orders():
         if conn:
             conn.close()
 
-    return render_template('purchase_orders.html', orders=orders, active_menu='purchase')
+    return render_template(
+        'purchase_orders.html',
+        orders=orders,
+        order_items=order_items,
+        start_date=start_date or '',
+        end_date=end_date or '',
+        selected_status=status or '',
+        selected_order_ID=selected_order_ID or '',
+        active_menu='purchase'
+    )
 
 
 @bp.route('/create', methods=['POST'])
 def create_order():
     employee_id = request.form.get('employee_id')
     status = request.form.get('status', 'PAID')
-    
+
     ingredient_ids = request.form.getlist('ingredient_id[]')
     quantities = request.form.getlist('quantity[]')
     unit_prices = request.form.getlist('unit_price[]')
@@ -60,7 +102,7 @@ def create_order():
     try:
         conn = get_db_connection()
         with conn:
-            with conn.cursor() as cur:
+            with conn.cursor(row_factory=dict_row) as cur:
                 insert_order_query = sql.SQL("""
                     INSERT INTO purchase_orders (employee_id, status, total_amount)
                     VALUES (%s, %s, %s)
@@ -82,5 +124,4 @@ def create_order():
         if conn:
             conn.close()
 
-    # 블루프린트 사용 시 url_for는 '블루프린트이름.함수이름' 형태로 작성
     return redirect(url_for('purchase_orders.list_orders'))

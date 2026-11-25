@@ -31,6 +31,23 @@
         .btn-sm { padding: 4px 8px; font-size: 0.85rem; background-color: #6c757d; color: white; }
         .form-group { margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
         input, select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .stock-header h2 {
+            margin: 0;
+        }
+
+        .stock-search {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
     </style>
 </head>
 <body>
@@ -47,6 +64,8 @@
                 <li><a href="#">통계</a></li>
                 <li><a href="#">재고</a></li>
                 <li><a href="{{ url_for('employees.list_employees') }}" class="{% if active_menu == 'employees' %}active{% endif %}">직원</a></li>
+                <li><a href="{{ url_for('stock.list_ingredients') }}" class="{% if active_menu == 'stock' %}active{% endif %}">재고</a></li>
+                <li><a href="#">직원</a></li>
             </ul>
         </nav>
     </header>

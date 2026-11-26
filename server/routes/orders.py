@@ -1,8 +1,8 @@
-from flask import Blueprint
+from flask import Blueprint, request
 
-from repositories import OrderRepository
-from statuses import ORDER_STATUS_OPTIONS
-from ._common import render_order_page
+from repositories import OrderFilter, OrderRepository, Page
+from statuses import ORDER_STATUS_OPTIONS, status_values
+from ._common import render_query_page
 
 bp = Blueprint('orders', __name__, url_prefix='/orders')
 repo = OrderRepository()
@@ -10,4 +10,26 @@ repo = OrderRepository()
 
 @bp.route('/', methods=['GET'])
 def list_orders():
-    return render_order_page('orders.html', repo, ORDER_STATUS_OPTIONS)
+    flt = OrderFilter.from_args(request.args)
+    page = Page.from_args(request.args)
+    selected_id = request.args.get('selected_order_ID', type=int)
+
+    queries = {}
+    error_message = None
+    try:
+        flt.validate(status_values(ORDER_STATUS_OPTIONS))
+    except ValueError as e:  # 잘못된 검색 조건 → 조회하지 않고 사유만 표시
+        error_message = str(e)
+    else:
+        queries['orders'] = lambda: repo.search(flt, page)
+        if selected_id is not None:  # 주문을 선택했을 때만 상세(주문 메뉴)를 조회
+            queries['selected_order'] = lambda: repo.find(selected_id)
+            queries['order_items'] = lambda: repo.find_items(selected_id)
+
+    return render_query_page(
+        'orders.html',
+        queries=queries,
+        error_message=error_message,
+        flt=flt,
+        status_options=ORDER_STATUS_OPTIONS,
+    )

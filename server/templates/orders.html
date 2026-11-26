@@ -58,7 +58,7 @@
     </div>
 
     <!-- 오른쪽: 주문 상세 -->
-    {{ order_detail_panel(selected_order_ID, order_items, {
+    {{ order_detail_panel(selected_order.order_id if selected_order else none, order_items, {
         'title': '주문 상세 정보',
         'id_label': '주문 ID',
         'name_header': '메뉴명',

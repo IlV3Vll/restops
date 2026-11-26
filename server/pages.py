@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from flask import url_for
 
 from repositories import OrderRepository, PurchaseOrderRepository
-from repositories.filters import parse_date
+from repositories.filters import normalize_range, parse_date
 
 
 @dataclass(frozen=True)
@@ -81,8 +81,7 @@ class PageInfo:
                 continue
             params[name] = spec.coerce(name, value)
 
-        if "start_date" in params and "end_date" in params and params["start_date"] > params["end_date"]:
-            raise ValueError("시작 날짜는 종료 날짜보다 늦을 수 없습니다.")
+        normalize_range(params.get("start_date"), params.get("end_date"))  # 시작 <= 종료 검증
 
         return url_for(self.endpoint, **params)
 

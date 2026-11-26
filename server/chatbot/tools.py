@@ -207,7 +207,7 @@ def build_tools(
     def purchase_summary(args: dict) -> dict:
         rng = period_of(args)
         row = reports.purchase_summary(rng)
-        return {"period": [rng.start_date, rng.end_date], "definition": "취소 제외 발주 기준", **row}
+        return {"period": [rng.start_date, rng.end_date], "definition": "환불 제외 발주 기준", **row}
 
     def ingredient_stock(args: dict) -> dict:
         keyword = str(args.get("keyword", "")).strip()[:50]
@@ -233,7 +233,7 @@ def build_tools(
                         "description": "정렬 기준: quantity=판매 수량, revenue=매출 (기본 quantity)"},
              }}, top_menus),
         Tool("purchase_summary",
-             "기간의 식자재 발주 건수와 발주 비용 합계를 구한다. (취소 제외)",
+             "기간의 식자재 발주 건수와 발주 비용 합계를 구한다. (환불 제외)",
              date_schema, purchase_summary),
         Tool("ingredient_stock",
              "식자재의 현재 재고 수량을 이름으로 조회한다. keyword 가 비면 전체 목록.",

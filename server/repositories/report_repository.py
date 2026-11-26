@@ -8,8 +8,9 @@ from .filters import DateRange
 # ── 비즈니스 정의 (바꾸려면 여기만 수정) ───────────────────────────────
 # 매출 = 환불(REFUNDED)을 제외한 주문의 total_amount 합계
 EXCLUDED_ORDER_STATUS = "REFUNDED"
-# 발주 비용 = 취소(CANCELLED)를 제외한 발주의 total_amount 합계
-EXCLUDED_PURCHASE_STATUS = "CANCELLED"
+# 발주 비용 = 환불(REFUNDED)을 제외한 발주의 total_amount 합계
+# (order_status ENUM 에 CANCELLED 값이 없어서, 발주의 '무효' 상태는 REFUNDED 로 본다)
+EXCLUDED_PURCHASE_STATUS = "REFUNDED"
 
 # top_menus 정렬 기준 → SQL 별칭. 사용자 입력이 SQL 에 들어가지 않도록 허용 목록으로만 매핑한다.
 _TOP_MENU_ORDER = {"quantity": "total_quantity", "revenue": "total_revenue"}
@@ -84,14 +85,14 @@ class SalesReportRepository(BaseRepository):
         )
 
     def purchase_summary(self, rng: DateRange) -> dict:
-        """기간 내 발주 건수와 발주 비용 합계 (취소 제외)."""
+        """기간 내 발주 건수와 발주 비용 합계 (환불 제외)."""
         return self._fetch_one(
             """
             SELECT
                 COUNT(*)                            AS purchase_count,
                 COALESCE(SUM(total_amount), 0)      AS total_cost
             FROM purchase_orders
-            WHERE status::text <> %(excluded)s
+            WHERE status <> %(excluded)s::order_status
               AND processed_at >= %(start_date)s::date
               AND processed_at <  (%(end_date)s::date + INTERVAL '1 day')
             """,

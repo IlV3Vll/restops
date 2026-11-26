@@ -33,7 +33,7 @@ class PurchaseOrderRepository(OrderQueryRepository):
             WHERE
                 (%(start_date)s::date IS NULL OR processed_at >= %(start_date)s::date)
                 AND (%(end_date)s::date IS NULL OR processed_at < (%(end_date)s::date + INTERVAL '1 day'))
-                AND (%(status)s::text IS NULL OR status::text = %(status)s::text)
+                AND (%(status)s::order_status IS NULL OR status = %(status)s::order_status)
             ORDER BY purchase_order_id DESC
             """,
             asdict(flt),

@@ -129,14 +129,20 @@ def build_tools(
         return DateRange.from_args(args, today_fn())
 
     # 1) 페이지 이동 ----------------------------------------------------
-    nav_props: dict[str, dict] = {}
+    # 같은 이름의 파라미터를 여러 페이지가 쓰면(q: 재고·메뉴, status: 주문·발주 ...) 설명을 합쳐서 한 속성으로 만든다.
+    nav_types: dict[str, str] = {}
+    nav_notes: dict[str, list[str]] = {}
     for page in routable_pages():
         for name, spec in page.params.items():
-            nav_props.setdefault(
-                name,
-                {"type": "integer" if spec.kind == "int" else "string",
-                 "description": f"{spec.description} (페이지별 허용값은 시스템 안내의 페이지 목록 참고)"},
-            )
+            nav_types.setdefault(name, "integer" if spec.kind == "int" else "string")
+            notes = nav_notes.setdefault(name, [])
+            if spec.description not in notes:
+                notes.append(spec.description)
+    nav_props: dict[str, dict] = {
+        name: {"type": nav_types[name],
+               "description": " / ".join(notes) + " (페이지별 허용값은 시스템 안내의 페이지 목록 참고)"}
+        for name, notes in nav_notes.items()
+    }
     nav_props["period"] = _PERIOD_PROP  # start_date/end_date 가 있는 페이지는 서버가 기간으로 변환
 
     def navigate(args: dict) -> dict:

@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 
 from flask import url_for
 
-from repositories import OrderRepository, PurchaseOrderRepository
 from repositories.filters import normalize_range, parse_date
+from statuses import ORDER_STATUS_OPTIONS, PURCHASE_STATUS_OPTIONS
 
 
 @dataclass(frozen=True)
@@ -99,7 +99,7 @@ PAGES: tuple[PageInfo, ...] = (
         "손님 주문 내역을 기간·처리 상태로 검색하고, 주문 번호를 선택하면 주문한 메뉴와 금액 상세를 본다",
         {
             **_DATE_PARAMS,
-            "status": ParamSpec("주문 처리 상태", "enum", OrderRepository.status_options),
+            "status": ParamSpec("주문 처리 상태", "enum", ORDER_STATUS_OPTIONS),
             "selected_order_ID": ParamSpec("상세를 열 주문 번호", "int"),
         },
     ),
@@ -108,7 +108,7 @@ PAGES: tuple[PageInfo, ...] = (
         "식자재 발주 내역을 기간·상태로 조회하고 상세를 보며, 새 발주를 등록한다",
         {
             **_DATE_PARAMS,
-            "status": ParamSpec("발주 처리 상태", "enum", PurchaseOrderRepository.status_options),
+            "status": ParamSpec("발주 처리 상태", "enum", PURCHASE_STATUS_OPTIONS),
             "selected_order_ID": ParamSpec("상세를 열 발주 번호", "int"),
         },
     ),

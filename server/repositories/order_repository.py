@@ -9,13 +9,6 @@ from .order_base import OrderQueryRepository
 class OrderRepository(OrderQueryRepository):
     """주문(orders / order_items) 조회."""
 
-    status_options = (
-        ("PAID", "결제 완료"),
-        ("IN_DELIVERY", "배송 중"),
-        ("COMPLETED", "주문 완료"),
-        ("REFUNDED", "환불 완료"),
-    )
-
     def search(self, flt: OrderFilter) -> list[dict]:
         return self._fetch_all(
             """

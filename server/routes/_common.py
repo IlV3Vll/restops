@@ -13,6 +13,7 @@ from typing import Any
 from flask import render_template, request
 
 from repositories import OrderFilter, OrderQueryRepository
+from statuses import StatusOptions, status_values
 
 logger = logging.getLogger(__name__)
 
@@ -48,12 +49,14 @@ def render_query_page(
 def render_order_page(
     template: str,
     repo: OrderQueryRepository,
+    status_options: StatusOptions,
     *,
     error_message: str | None = None,
 ) -> str:
     """주문/발주처럼 '필터 목록 + 선택 건 상세' 구조를 가진 화면용.
 
     OrderQueryRepository 규약을 따르는 레포지토리라면 어떤 것이든 넘길 수 있다.
+    status_options 는 화면 계층(statuses.py)의 상태 목록으로, <select> 와 입력값 검증에 쓰인다.
     템플릿에는 orders, order_items, flt, status_options, selected_order_ID, error_message 가 전달된다.
     """
     flt = OrderFilter.from_args(request.args)
@@ -62,7 +65,7 @@ def render_order_page(
     order_items: list[dict] = []
 
     try:
-        flt.validate(repo.allowed_statuses)
+        flt.validate(status_values(status_options))
         orders = repo.search(flt)
 
         # 현재 목록에 있는 주문만 상세 조회 (필터 밖의 번호는 무시)
@@ -84,7 +87,7 @@ def render_order_page(
         orders=orders,
         order_items=order_items,
         flt=flt,
-        status_options=repo.status_options,
+        status_options=status_options,
         selected_order_ID=selected_id,
         error_message=error_message,
     )

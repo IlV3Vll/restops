@@ -20,10 +20,10 @@ from pages import get_page, routable_pages
 from repositories import (
     DateRange,
     IngredientRepository,
-    OrderRepository,
     SalesReportRepository,
 )
 from repositories.filters import PERIODS
+from statuses import ORDER_STATUS_OPTIONS
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +121,7 @@ def build_tools(
     ingredients: IngredientRepository,
     today_fn: Callable[[], date],
 ) -> ToolRegistry:
-    status_labels = dict(OrderRepository.status_options)
+    status_labels = dict(ORDER_STATUS_OPTIONS)
 
     def period_of(args: dict) -> DateRange:
         return DateRange.from_args(args, today_fn())

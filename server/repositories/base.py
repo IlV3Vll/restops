@@ -9,6 +9,14 @@ from db import get_db_connection
 Params = Sequence[Any] | Mapping[str, Any] | None
 
 
+def escape_like(keyword: str) -> str:
+    """LIKE / ILIKE 패턴 안에서 특수 의미가 있는 문자(\\, %, _)를 글자 그대로 검색하도록 이스케이프한다.
+
+    PostgreSQL 의 기본 이스케이프 문자는 백슬래시다. 사용자가 '%' 나 '_' 를 입력해도 전체 조회가 되지 않는다.
+    """
+    return keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class BaseRepository:
     """모든 레포지토리의 공통 기반 클래스.
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .base import BaseRepository
+from .base import BaseRepository, escape_like
 
 
 class IngredientRepository(BaseRepository):
@@ -8,7 +8,7 @@ class IngredientRepository(BaseRepository):
 
     def search(self, keyword: str = "") -> list[dict]:
         """이름에 keyword 가 포함된 재고 조회. keyword 가 비어 있으면 전체 조회."""
-        pattern = f"%{keyword}%" if keyword else None
+        pattern = f"%{escape_like(keyword)}%" if keyword else None
         return self._fetch_all(
             """
             SELECT

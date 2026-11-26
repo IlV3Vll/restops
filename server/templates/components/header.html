@@ -1,0 +1,17 @@
+<header>
+    <div class="logo">
+        <a href="{{ url_for('main.index') }}">식당 운영 시스템</a>
+    </div>
+    <nav>
+        {# nav_items 는 templating.py 의 context_processor 가 제공 (메뉴를 추가/수정할 때는 거기서만 고치면 됨) #}
+        <ul class="nav-links">
+            {% for item in nav_items %}
+            <li>
+                <a href="{{ item.url }}"
+                   class="{{ 'active' if item.active else '' }}{{ ' disabled' if not item.enabled else '' }}"
+                   {% if not item.enabled %}title="준비중"{% endif %}>{{ item.label }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+    </nav>
+</header>

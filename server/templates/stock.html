@@ -1,12 +1,14 @@
 {% extends "base.html" %}
+{% from "components/macros.html" import empty_row %}
+
+{% block title %}재고 조회{% endblock %}
 
 {% block sidebar %}
 <li><a href="#ingredients-list">재고 현황 조회</a></li>
 {% endblock %}
 
 {% block content %}
-<!-- 2. 발주 내역 목록 카드 -->
-<div class="content-card" id="ingredients">
+<div class="content-card" id="ingredients-list">
     <div class="stock-header">
         <h2>재고 조회</h2>
 
@@ -18,10 +20,10 @@
                 placeholder="재고명 검색"
                 aria-label="재고명 검색"
             >
-            <button type="submit">검색</button>
+            <button type="submit" class="btn btn-primary">검색</button>
 
             {% if search_query %}
-                <a href="{{ url_for('stock.list_ingredients') }}">초기화</a>
+            <a href="{{ url_for('stock.list_ingredients') }}" class="btn btn-sm">초기화</a>
             {% endif %}
         </form>
     </div>
@@ -42,14 +44,9 @@
                 <td>{{ ingredient.stock_info }}</td>
             </tr>
             {% else %}
-            <tr>
-                <td colspan="6" style="text-align: center; color: #888;">등록된 재고 사항이 없습니다.</td>
-            </tr>
+            {{ empty_row(3, '등록된 재고 사항이 없습니다.') }}
             {% endfor %}
         </tbody>
     </table>
 </div>
-
-
-
 {% endblock %}

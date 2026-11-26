@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}식당 운영 시스템{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% include "components/header.html" %}
+
+    <div class="container">
+        <aside>
+            <ul class="sidebar-menu">
+                {% block sidebar %}{% endblock %}
+            </ul>
+        </aside>
+
+        <main>
+            {# 모든 페이지 공통: 라우트가 error_message 를 넘기면 상단에 표시 #}
+            {% if error_message %}
+            <div class="alert alert-error">{{ error_message }}</div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% include "components/chat_widget.html" %}
+    <script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

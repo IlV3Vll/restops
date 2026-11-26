@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import card, empty_row %}
+
+{% block title %}직원 조회{% endblock %}
+
+{% block sidebar %}
+<li><a href="#employees-list">직원 조회</a></li>
+{% endblock %}
+
+{% block content %}
+{% call card('직원 조회', id='employees-list') %}
+<table>
+    <thead>
+        <tr>
+            <th>직원 ID</th>
+            <th>성명</th>
+            <th>직급</th>
+            <th>월급</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for employee in employees %}
+        <tr>
+            <td>#{{ employee.employee_id }}</td>
+            <td>{{ employee.name }}</td>
+            <td>{{ employee.role }}</td>
+            <td>{{ employee.salary | won }}</td>
+        </tr>
+        {% else %}
+        {{ empty_row(4, '등록된 직원이 없습니다.') }}
+        {% endfor %}
+    </tbody>
+</table>
+{% endcall %}
+{% endblock %}

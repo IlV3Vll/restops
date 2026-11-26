@@ -1,4 +1,4 @@
-import os
+\import os
 import random
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -21,25 +21,29 @@ DB_CONFIG = {
     "connect_timeout": 3,
 }
 
+
 # (이름, 카테고리, 재고, 단위)
 INGREDIENTS = [
-    ("닭고기", "육가공류", 20000, "g"),
-    ("튀김가루", "가공식품", 10000, "g"),
-    ("식용유", "유지류", 15000, "ml"),
-    ("마늘", "농산물", 3000, "g"),
-    ("고춧가루", "조미료", 3000, "g"),
-    ("간장", "조미료", 5000, "ml"),
-    ("물엿", "조미료", 5000, "ml"),
-    ("고추장", "조미료", 3000, "g"),
-    ("감자", "농산물", 10000, "g"),
-    ("모짜렐라치즈", "유제품", 3000, "g"),
-    ("빵가루", "가공식품", 3000, "g"),
-    ("콜라(250ml)", "음료", 10000, "개"),
-    ("콜라(500ml)", "음료", 10000, "개"),
-    ("콜라(1.5L)", "음료", 10000, "개"),
-    ("사이다(250ml)", "음료", 10000, "개"),
-    ("사이다(500ml)", "음료", 10000, "개"),
-    ("사이다(1.5L)", "음료", 10000, "개"),
+    ("닭고기(순살 1kg)", "육가공류", 30, "개"),
+    ("닭고기(10호)", "가공류", 30, "개"),
+    ("튀김가루(1kg)", "가공식품", 15, "개"),
+    ("식용유(18L)", "유지류", 8, "개"),
+    ("마늘(1kg)", "농산물", 10, "개"),
+    ("고춧가루(500g)", "조미료", 8, "개"),
+    ("간장(1.8L)", "조미료", 10, "개"),
+    ("물엿(2.4kg)", "조미료", 6, "개"),
+    ("고추장(3kg)", "조미료", 5, "개"),
+    ("감자(10kg)", "농산물", 8, "개"),
+    ("모짜렐라치즈(1kg)", "유제품", 10, "개"),
+    ("빵가루(1kg)", "가공식품", 12, "개"),
+
+    ("콜라(250ml)", "음료", 100, "개"),
+    ("콜라(500ml)", "음료", 80, "개"),
+    ("콜라(1.5L)", "음료", 30, "개"),
+
+    ("사이다(250ml)", "음료", 100, "개"),
+    ("사이다(500ml)", "음료", 80, "개"),
+    ("사이다(1.5L)", "음료", 30, "개"),
 ]
 
 # (이름, 가격, 카테고리)
@@ -60,47 +64,49 @@ MENUS = [
 
 # (메뉴명, 재료명, 필요수량)
 RECIPES = [
-    # 후라이드치킨: A만(마늘)
-    ("후라이드치킨", "닭고기", 1000),
-    ("후라이드치킨", "튀김가루", 200),
-    ("후라이드치킨", "식용유", 300),
-    ("후라이드치킨", "마늘", 10),
+    # 후라이드치킨
+    ("후라이드치킨", "닭고기(순살 1kg)", 30),
+    ("후라이드치킨", "튀김가루(1kg)", 30),
+    ("후라이드치킨", "식용유(18L)", 300),
+    ("후라이드치킨", "마늘(1kg)", 10),
 
-    # 양념치킨: A+B(마늘 + 고춧가루)
-    ("양념치킨", "닭고기", 1000),
-    ("양념치킨", "튀김가루", 200),
-    ("양념치킨", "식용유", 300),
-    ("양념치킨", "마늘", 10),
-    ("양념치킨", "고춧가루", 20),
-    ("양념치킨", "고추장", 80),
-    ("양념치킨", "물엿", 50),
+    # 양념치킨
+    ("양념치킨", "닭고기(순살 1kg)", 1000),
+    ("양념치킨", "튀김가루(1kg)", 200),
+    ("양념치킨", "식용유(18L)", 300),
+    ("양념치킨", "마늘(1kg)", 10),
+    ("양념치킨", "고춧가루(500g)", 20),
+    ("양념치킨", "고추장(3kg)", 80),
+    ("양념치킨", "물엿(2.4kg)", 50),
 
-    # 간장치킨: B만(고춧가루)
-    ("간장치킨", "닭고기", 1000),
-    ("간장치킨", "튀김가루", 200),
-    ("간장치킨", "식용유", 300),
-    ("간장치킨", "고춧가루", 5),
-    ("간장치킨", "간장", 80),
+    # 간장치킨
+    ("간장치킨", "닭고기(순살 1kg)", 1000),
+    ("간장치킨", "튀김가루(1kg)", 200),
+    ("간장치킨", "식용유(18L)", 300),
+    ("간장치킨", "고춧가루(500g)", 5),
+    ("간장치킨", "간장(1.8L)", 80),
 
-    # 마늘간장치킨: A+B
-    ("마늘간장치킨", "닭고기", 1000),
-    ("마늘간장치킨", "튀김가루", 200),
-    ("마늘간장치킨", "식용유", 300),
-    ("마늘간장치킨", "마늘", 30),
-    ("마늘간장치킨", "고춧가루", 5),
-    ("마늘간장치킨", "간장", 80),
+    # 마늘간장치킨
+    ("마늘간장치킨", "닭고기(순살 1kg)", 1000),
+    ("마늘간장치킨", "튀김가루(1kg)", 200),
+    ("마늘간장치킨", "식용유(18L)", 300),
+    ("마늘간장치킨", "마늘(1kg)", 30),
+    ("마늘간장치킨", "고춧가루(500g)", 5),
+    ("마늘간장치킨", "간장(1.8L)", 80),
 
     # 사이드
-    ("치즈볼", "모짜렐라치즈", 120),
-    ("치즈볼", "빵가루", 50),
-    ("치즈볼", "식용유", 100),
-    ("감자튀김", "감자", 200),
-    ("감자튀김", "식용유", 100),
+    ("치즈볼", "모짜렐라치즈(1kg)", 120),
+    ("치즈볼", "빵가루(1kg)", 50),
+    ("치즈볼", "식용유(18L)", 100),
+
+    ("감자튀김", "감자(10kg)", 200),
+    ("감자튀김", "식용유(18L)", 100),
 
     # 음료
     ("콜라(250ml)", "콜라(250ml)", 500),
-    ("콜라(500ml)", "콜라(500ml)",500),
+    ("콜라(500ml)", "콜라(500ml)", 500),
     ("콜라(1.5L)", "콜라(1.5L)", 500),
+
     ("사이다(250ml)", "사이다(250ml)", 500),
     ("사이다(500ml)", "사이다(500ml)", 500),
     ("사이다(1.5L)", "사이다(1.5L)", 500),
@@ -117,14 +123,15 @@ CUSTOMERS = [
 
 # (이름, 직무, 급여)
 EMPLOYEES = [
-    ("한지민", "매니저", 3500000),
-    ("오세훈", "주방장", 3200000),
-    ("윤아름", "배달담당", 2400000),
-    ("강동원", "구매담당", 2800000),
+    ("강동원", "사장님", 2300000),
+    ("한지민", "매니저", 2100000),
+    ("오세훈", "주방장", 1900000),
+    ("윤아름", "배달담당", 1500000),
+
 ]
 
-ORDER_COUNT = 30
-PURCHASE_ORDER_COUNT = 10
+ORDER_COUNT = 500
+PURCHASE_ORDER_COUNT = 100
 RANDOM_SEED = 42
 
 ORDER_TYPES = ("HALL", "DELIVERY")
@@ -260,38 +267,45 @@ def seed_employees(cur) -> int:
 # ============================================================
 # 주문 및 발주 상태 이력 생성 함수
 # ============================================================
-def build_order_status_history(
-    ordered_at: datetime,
-    now: datetime,
-    order_type: str,
-):
-    paid_at = min(ordered_at, now)
 
-    history = [("PAID", paid_at)]
 
-    # 홀 주문은 PAID 상태만 저장
+def build_order_status_history(ordered_at, now, order_type):
+    history = [
+        ("PAID", ordered_at)
+    ]
+
+    if ordered_at > now:
+        return history
+
+    # 매장 주문은 완료 상태를 사용하지 않음
     if order_type == "HALL":
+        if random.random() < 0.1:
+            refund_at = ordered_at + timedelta(
+                minutes=random.randint(1, 20)
+            )
+
+            if refund_at <= now:
+                history.append(("REFUNDED", refund_at))
+
         return history
 
-    elapsed = now - paid_at
+    # 배달 주문: 환불 또는 완료
+    if random.random() < 0.1:
+        next_status = "REFUNDED"
+    else:
+        next_status = "COMPLETED"
 
-    # 결제 후 20분 미만
-    if elapsed < timedelta(minutes=20):
-        return history
+    status_at = ordered_at + timedelta(
+        minutes=random.randint(1, 20)
+    )
 
-    # 결제 후 20분: 배달 시작
-    shipping_at = paid_at + timedelta(minutes=20)
-    history.append(("IN_DELIVERY", shipping_at))
-
-    # 결제 후 60분 미만
-    if elapsed < timedelta(minutes=60):
-        return history
-
-    # 결제 후 60분: 배달 완료
-    completed_at = shipping_at + timedelta(minutes=40)
-    history.append(("COMPLETED", completed_at))
+    if status_at <= now:
+        history.append((next_status, status_at))
 
     return history
+
+
+
 
 #발주
 def build_purchase_status_history(
@@ -383,45 +397,99 @@ def build_purchase_status_history(
 def seed_orders(cur, count: int) -> int:
     menu_names = [name for name, _, _ in MENUS]
 
-    cur.execute(
-        """
-        SELECT menu_id, price
+    # DB에 등록된 전체 메뉴 조회
+    cur.execute("""
+        SELECT menu_id, price, category
         FROM menus
-        WHERE name = ANY(%s)
-        """,
-        (menu_names,),
-    )
+    """)
+
     menus = cur.fetchall()
 
-    cur.execute("SELECT customer_id FROM customers")
-    customer_ids = [row[0] for row in cur.fetchall()]
+    # 메인 메뉴만 따로 추출
+    main_menus = [
+        menu for menu in menus
+        if menu[2] == "메인"
+    ]
 
-    if not menus:
-        raise ValueError("주문에 사용할 메뉴가 없습니다.")
+    # 메인 메뉴가 아닌 메뉴
+    other_menus = [
+        menu for menu in menus
+        if menu[2] != "메인"
+    ]
+
+    cur.execute("SELECT customer_id FROM customers")
+
+    customer_ids = [
+        row[0] for row in cur.fetchall()
+    ]
+
+    if not main_menus:
+        raise ValueError("주문에 사용할 메인 메뉴가 없습니다.")
 
     if not customer_ids:
         raise ValueError("주문에 사용할 고객이 없습니다.")
 
     now = datetime.now()
 
-    for _ in range(count):
+    # 기존 주문 중 가장 큰 주문번호와 날짜 확인
+    cur.execute("""
+        SELECT COALESCE(MAX(order_id), 0), MAX(ordered_at)
+        FROM orders
+    """)
+
+    # 주문시간 랜덤
+    def random_time_on_date(target_date):
+        return target_date + timedelta(
+            hours=random.randint(9, 21),
+            minutes=random.randint(0, 59),
+            seconds=random.randint(0, 59)
+    )
+
+    max_order_id, latest_ordered_at = cur.fetchone()
+
+    # 기존 주문이 있으면 마지막 주문 날짜 다음부터 생성
+    # 기존 주문이 없으면 최근 30일 범위에서 생성
+    if latest_ordered_at:
+        start_date = latest_ordered_at + timedelta(days=1)
+    else:
+        start_date = now - timedelta(days=count - 1)
+
+    for order_index in range(count):
         customer_id = random.choice(customer_ids)
 
-        ordered_at = now - timedelta(
-            days=random.uniform(0, 30)
-        )
+        # 주문번호가 증가할수록 주문 날짜도 증가
+        order_date = start_date + timedelta(days=order_index)
+        # 주문시간 랜덤
+        ordered_at = random_time_on_date(order_date)
 
-        # 홀 또는 배달 주문 선택
+            # 홀 또는 배달 주문 선택
         order_type = random.choice(ORDER_TYPES)
 
-        picked = random.sample(
-            menus,
-            random.randint(1, min(3, len(menus))),
-        )
+            # 반드시 메인 메뉴 하나 선택
+        main_menu = random.choice(main_menus)
 
+        picked = [main_menu]
+
+        # 총 주문 품목 수: 1~3개
+        total_item_count = random.randint(1, 3)
+
+        # 메인 메뉴 외 추가할 품목 수
+        additional_count = total_item_count - 1
+
+        # 추가 메뉴 선택
+        if additional_count > 0 and other_menus:
+
+            additional_items = random.sample(
+                other_menus,
+                min(additional_count, len(other_menus)),
+            )
+
+            picked.extend(additional_items)
+
+        # 주문 상세 데이터 생성
         items = [
             (menu_id, random.randint(1, 3), price)
-            for menu_id, price in picked
+            for menu_id, price, category in picked
         ]
 
         total = sum(
@@ -433,13 +501,16 @@ def seed_orders(cur, count: int) -> int:
         status_history = build_order_status_history(
             ordered_at,
             now,
-            order_type,
+            order_type
         )
 
-        current_status = status_history[-1][0]
+         # 주문의 최종 상태
+        final_status = status_history[-1][0]
 
-        cur.execute(
-            """
+        # --------------------------------------------------
+        # 1. 주문 기본 정보 INSERT
+        # --------------------------------------------------
+        cur.execute("""
             INSERT INTO orders (
                 customer_id,
                 order_type,
@@ -449,21 +520,21 @@ def seed_orders(cur, count: int) -> int:
             )
             VALUES (%s, %s, %s, %s, %s)
             RETURNING order_id
-            """,
-            (
-                customer_id,
-                order_type,
-                current_status,
-                total,
-                ordered_at,
-            ),
-        )
+        """, (
+            customer_id,
+            order_type,
+            final_status,
+            total,
+            ordered_at
+        ))
 
+        # 생성된 주문 ID 가져오기
         order_id = cur.fetchone()[0]
 
-        # 주문 상세
-        cur.executemany(
-            """
+        # --------------------------------------------------
+        # 2. 주문 상세 정보 INSERT
+        # --------------------------------------------------
+        cur.executemany("""
             INSERT INTO order_items (
                 order_id,
                 menu_id,
@@ -471,16 +542,20 @@ def seed_orders(cur, count: int) -> int:
                 unit_price
             )
             VALUES (%s, %s, %s, %s)
-            """,
-            [
-                (order_id, menu_id, qty, price)
-                for menu_id, qty, price in items
-            ],
-        )
+        """, [
+            (
+                order_id,
+                menu_id,
+                qty,
+                price
+            )
+            for menu_id, qty, price in items
+        ])
 
-        # 주문 상태 이력
-        cur.executemany(
-            """
+        # --------------------------------------------------
+        # 3. 주문 상태 이력 INSERT
+        # --------------------------------------------------
+        cur.executemany("""
             INSERT INTO order_logs (
                 order_id,
                 customer_id,
@@ -489,11 +564,320 @@ def seed_orders(cur, count: int) -> int:
                 logged_at
             )
             VALUES (%s, %s, %s, %s, %s)
+        """, [
+            (
+                order_id,
+                customer_id,
+                status,
+                total,
+                logged_at
+            )
+            for status, logged_at in status_history
+        ])
+    return count
+
+
+def seed_purchase_orders(cur, count: int) -> int:
+    
+    # 전체 직원 조회
+    cur.execute("""
+        SELECT employee_id, role
+        FROM employees
+    """)
+
+    employees = cur.fetchall()
+
+    # 사장님 직원 ID
+    ceo_ids = [
+        employee_id
+        for employee_id, role in employees
+        if role == "사장님"
+    ]
+
+    # 사장님을 제외한 일반 직원 ID
+    other_employee_ids = [
+        employee_id
+        for employee_id, role in employees
+        if role != "사장님"
+    ]
+
+    # 전체 직원 ID
+    employee_ids = [
+        employee_id
+        for employee_id, role in employees
+    ]
+
+    if not employee_ids:
+        raise ValueError("발주를 처리할 직원이 없습니다.")
+
+
+    cur.execute("SELECT ingredient_id FROM ingredients")
+    ingredient_ids = [row[0] for row in cur.fetchall()]
+
+    if not employee_ids:
+        raise ValueError("발주를 처리할 직원이 없습니다.")
+    if len(ingredient_ids) < 2:
+        raise ValueError("발주에 사용할 재료가 부족합니다.")
+
+  
+    now = datetime.now()
+
+    cur.execute("""
+        SELECT
+            COALESCE(MAX(purchase_order_id), 0),
+            MAX(processed_at)
+        FROM purchase_orders
+    """)
+
+    max_po_id, latest_processed_at = cur.fetchone()
+
+    # 최초 생성이면 최근 10일간 날짜 분산
+    if latest_processed_at is None:
+        start_date = now.date() - timedelta(days=count - 1)
+    else:
+        # 기존 발주가 있다면 마지막 발주 날짜 다음 날부터 생성
+        start_date = latest_processed_at.date() + timedelta(days=1)
+
+
+    # 발주 처리 시간을 날짜별로 랜덤 생성
+    def random_processed_time(target_date):
+        return datetime(
+            target_date.year,
+            target_date.month,
+            target_date.day,
+            random.randint(9, 21),
+            random.randint(0, 59),
+            random.randint(0, 59)
+        )
+
+
+
+      # 식재료명 : 개당 구매 가격(원)
+    INGREDIENT_PRICES = {
+        "닭고기(순살 1kg)": 9500,
+        "닭고기(10호)": 11000,
+        "튀김가루(1kg)": 3500,
+        "식용유(18L)": 25000,
+        "마늘(1kg)": 6500,
+        "고춧가루(500g)": 8000,
+        "간장(1.8L)": 5500,
+        "물엿(2.4kg)": 7000,
+        "고추장(3kg)": 12000,
+        "감자(10kg)": 18000,
+        "모짜렐라치즈(1kg)": 15000,
+        "빵가루(1kg)": 4000,
+        "콜라(250ml)": 500,
+        "콜라(500ml)": 900,
+        "콜라(1.5L)": 2200,
+        "사이다(250ml)": 500,
+        "사이다(500ml)": 900,
+        "사이다(1.5L)": 2200,
+    }
+
+ 
+    def generate_random_purchase_items():
+        """
+        발주 상세 품목을 랜덤 생성한다.
+        닭고기 발주 비중을 높이고, 수량과 품목은 발주마다 다르게 구성한다.
+        """
+
+        # 닭고기 종류
+        chicken_items = [
+            "닭고기(순살 1kg)",
+            "닭고기(10호)",
+        ]
+
+        # 일반 식재료
+        other_items = [
+            "튀김가루(1kg)",
+            "식용유(18L)",
+            "마늘(1kg)",
+            "고춧가루(500g)",
+            "간장(1.8L)",
+            "물엿(2.4kg)",
+            "고추장(3kg)",
+            "감자(10kg)",
+            "모짜렐라치즈(1kg)",
+            "빵가루(1kg)",
+        ]
+
+        # 음료
+        drink_items = [
+            "콜라(250ml)",
+            "콜라(500ml)",
+            "콜라(1.5L)",
+            "사이다(250ml)",
+            "사이다(500ml)",
+            "사이다(1.5L)",
+        ]
+
+        items = []
+
+        # 닭고기는 90% 확률로 발주에 포함
+        if random.random() < 0.9:
+            chicken_name = random.choice(chicken_items)
+            chicken_quantity = random.randint(2, 6)
+
+            items.append((chicken_name, chicken_quantity))
+
+            # 30% 확률로 닭고기 종류를 하나 더 발주
+            if random.random() < 0.3:
+                second_chicken = random.choice(chicken_items)
+
+                if second_chicken != chicken_name:
+                    items.append((
+                        second_chicken,
+                        random.randint(1, 3)
+                    ))
+
+        # 일반 식재료 2~4종 랜덤 선택
+        selected_others = random.sample(
+            other_items,
+            random.randint(2, 4)
+        )
+
+        for ingredient_name in selected_others:
+            quantity = random.randint(1, 4)
+            items.append((ingredient_name, quantity))
+
+        # 35% 확률로 음료 발주
+        if random.random() < 0.35:
+            drink_name = random.choice(drink_items)
+
+            # 음료는 비교적 대량으로 발주
+            drink_quantity = random.randint(10, 30)
+
+            items.append((drink_name, drink_quantity))
+
+        return items
+
+    # DB에 등록된 식재료 이름과 실제 ingredient_id 연결
+    cur.execute("""
+        SELECT ingredient_id, name
+        FROM ingredients
+    """)
+
+    ingredient_map = {
+        name: ingredient_id
+        for ingredient_id, name in cur.fetchall()
+    }
+
+
+    # 발주 데이터 생성
+    for order_index in range(count):
+
+        
+        # 발주 담당 직원 선택
+        if ceo_ids and other_employee_ids:
+            # 사장님 90%, 일반 직원 전체 10%
+            if random.random() < 0.9:
+                employee_id = random.choice(ceo_ids)
+            else:
+                employee_id = random.choice(other_employee_ids)
+
+        elif ceo_ids:
+            # 사장님만 존재하는 경우
+            employee_id = random.choice(ceo_ids)
+
+        else:
+            # 사장님 데이터가 없으면 전체 직원 중 랜덤 선택
+            employee_id = random.choice(employee_ids)
+
+
+        
+        # 발주 번호 순서대로 날짜를 분산하고,
+        # 각 날짜의 시각은 랜덤 생성
+        order_date = start_date + timedelta(days=order_index)
+
+        processed_at = random_processed_time(order_date)
+
+        # 발주마다 랜덤 상세 품목 생성
+        order_items = generate_random_purchase_items()
+
+        items = []
+
+        # 식재료 ID와 고정 가격 연결
+        for ingredient_name, quantity in order_items:
+
+            # DB에 해당 식재료가 존재하는지 확인
+            if ingredient_name not in ingredient_map:
+                raise ValueError(
+                    f"DB에 존재하지 않는 식재료: {ingredient_name}"
+                )
+
+            # 식재료 이름으로 실제 DB ID 조회
+            ingredient_id = ingredient_map[ingredient_name]
+
+            # 식재료 이름으로 고정 구매 가격 조회
+            unit_price = INGREDIENT_PRICES[ingredient_name]
+
+            items.append(
+                (ingredient_id, quantity, unit_price)
+            )
+
+        # 발주 총액 계산
+        total = sum(
+            quantity * unit_price
+            for ingredient_id, quantity, unit_price in items
+        )
+
+        # 발주 상태 이력 생성
+        status_history = build_purchase_status_history(
+            processed_at,
+            now,
+        )
+
+        # 현재 발주 상태
+        current_status = status_history[-1][0]
+
+        # 발주 기본 정보 INSERT
+        cur.execute(
+            """
+            INSERT INTO purchase_orders
+                (employee_id, status, total_amount, processed_at)
+            VALUES (%s, %s, %s, %s)
+            RETURNING purchase_order_id
+            """,
+            (
+                employee_id,
+                current_status,
+                total,
+                processed_at,
+            ),
+        )
+
+        # 생성된 발주 ID 가져오기
+        po_id = cur.fetchone()[0]
+
+        # 발주 상세 정보 INSERT
+        cur.executemany(
+            """
+            INSERT INTO purchase_order_items
+                (purchase_order_id, ingredient_id, quantity, unit_price)
+            VALUES (%s, %s, %s, %s)
             """,
             [
                 (
-                    order_id,
-                    customer_id,
+                    po_id,
+                    ingredient_id,
+                    quantity,
+                    unit_price,
+                )
+                for ingredient_id, quantity, unit_price in items
+            ],
+        )
+
+        # 발주 상태 로그 INSERT
+        cur.executemany(
+            """
+            INSERT INTO purchase_order_logs
+                (purchase_order_id, employee_id, status, total_amount, logged_at)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            [
+                (
+                    po_id,
+                    employee_id,
                     status,
                     total,
                     logged_at,
@@ -504,77 +888,6 @@ def seed_orders(cur, count: int) -> int:
 
     return count
 
-
-def seed_purchase_orders(cur, count: int) -> int:
-    cur.execute("SELECT employee_id FROM employees WHERE role = '구매담당'")
-    employee_ids = [row[0] for row in cur.fetchall()]
-    if not employee_ids:
-        cur.execute("SELECT employee_id FROM employees")
-        employee_ids = [row[0] for row in cur.fetchall()]
-
-    cur.execute("SELECT ingredient_id FROM ingredients")
-    ingredient_ids = [row[0] for row in cur.fetchall()]
-
-    if not employee_ids:
-        raise ValueError("발주를 처리할 직원이 없습니다.")
-    if len(ingredient_ids) < 2:
-        raise ValueError("발주에 사용할 재료가 부족합니다.")
-
-    now = datetime.now()
-    for _ in range(count):
-        employee_id = random.choice(employee_ids)
-        processed_at = now - timedelta(days=random.uniform(0, 30))
-        picked = random.sample(
-            ingredient_ids,
-            random.randint(2, min(4, len(ingredient_ids))),
-        )
-
-        items = [
-            (ing_id, 10 * random.randint(1, 10), 5 * random.randint(1, 20))
-            for ing_id in picked
-        ]
-        total = sum(qty * price for _, qty, price in items)
-
-        # 발주도 주문과 동일한 상태 이력 로직 적용
-        status_history = build_purchase_status_history(
-            processed_at,
-            now,
-        )
-        current_status = status_history[-1][0]
-
-        cur.execute(
-            """
-            INSERT INTO purchase_orders
-                (employee_id, status, total_amount, processed_at)
-            VALUES (%s, %s, %s, %s)
-            RETURNING purchase_order_id
-            """,
-            (employee_id, current_status, total, processed_at),
-        )
-        po_id = cur.fetchone()[0]
-
-        cur.executemany(
-            """
-            INSERT INTO purchase_order_items
-                (purchase_order_id, ingredient_id, quantity, unit_price)
-            VALUES (%s, %s, %s, %s)
-            """,
-            [(po_id, ing_id, qty, price) for ing_id, qty, price in items],
-        )
-
-        cur.executemany(
-            """
-            INSERT INTO purchase_order_logs
-                (purchase_order_id, employee_id, status, total_amount, logged_at)
-            VALUES (%s, %s, %s, %s, %s)
-            """,
-            [
-                (po_id, employee_id, status, total, logged_at)
-                for status, logged_at in status_history
-            ],
-        )
-
-    return count
 
 def print_order_status_counts(cur) -> None:
     cur.execute(

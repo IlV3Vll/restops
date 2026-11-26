@@ -13,20 +13,27 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data  # 컨테이너를 내려도 데이터가 날아가지 않도록 볼륨 설정
+      - pgdata:/var/lib/postgresql/data
+    # DB가 실제로 접속 가능한 상태인지 주기적으로 확인
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   # 2. 파이썬 앱 컨테이너
   app:
     build: .
     container_name: python_app
     depends_on:
-      - db
+      db:
+        condition: service_healthy  # DB의 healthcheck가 통과될 때까지 실행 대기
     environment:
-      DB_HOST: db        # 중요: 도커 네트워크 안에서는 '127.0.0.1'이 아닌 DB 서비스 이름('db')으로 접속합니다.
+      DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
 
 volumes:
-  pgdata:  # 데이터 영구 저장을 위한 도커 볼륨
+  pgdata:

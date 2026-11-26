@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 
 from flask import url_for
 
-from repositories import OrderRepository, PurchaseOrderRepository
-from repositories.filters import parse_date
+from repositories.filters import normalize_range, parse_date
+from statuses import ORDER_STATUS_OPTIONS, PURCHASE_STATUS_OPTIONS
 
 
 @dataclass(frozen=True)
@@ -81,8 +81,7 @@ class PageInfo:
                 continue
             params[name] = spec.coerce(name, value)
 
-        if "start_date" in params and "end_date" in params and params["start_date"] > params["end_date"]:
-            raise ValueError("시작 날짜는 종료 날짜보다 늦을 수 없습니다.")
+        normalize_range(params.get("start_date"), params.get("end_date"))  # 시작 <= 종료 검증
 
         return url_for(self.endpoint, **params)
 
@@ -100,7 +99,7 @@ PAGES: tuple[PageInfo, ...] = (
         "손님 주문 내역을 기간·처리 상태로 검색하고, 주문 번호를 선택하면 주문한 메뉴와 금액 상세를 본다",
         {
             **_DATE_PARAMS,
-            "status": ParamSpec("주문 처리 상태", "enum", OrderRepository.status_options),
+            "status": ParamSpec("주문 처리 상태", "enum", ORDER_STATUS_OPTIONS),
             "selected_order_ID": ParamSpec("상세를 열 주문 번호", "int"),
         },
     ),
@@ -109,7 +108,7 @@ PAGES: tuple[PageInfo, ...] = (
         "식자재 발주 내역을 기간·상태로 조회하고 상세를 보며, 새 발주를 등록한다",
         {
             **_DATE_PARAMS,
-            "status": ParamSpec("발주 처리 상태", "enum", PurchaseOrderRepository.status_options),
+            "status": ParamSpec("발주 처리 상태", "enum", PURCHASE_STATUS_OPTIONS),
             "selected_order_ID": ParamSpec("상세를 열 발주 번호", "int"),
         },
     ),
@@ -120,6 +119,14 @@ PAGES: tuple[PageInfo, ...] = (
             **_DATE_PARAMS,
             "period": ParamSpec("집계 단위", "enum", (("day", "일별"), ("week", "주별"), ("month", "월별"))),
             "sort_order": ParamSpec("날짜 정렬", "enum", (("asc", "오래된 날짜순"), ("desc", "최신 날짜순"))),
+        },
+    ),
+    PageInfo(
+        "메뉴", "menus.list_menus",
+        "메뉴 목록(이름·카테고리·가격)을 이름이나 카테고리로 검색하고, 메뉴를 선택하면 레시피(필요한 식자재와 수량)를 본다",
+        {
+            "q": ParamSpec("메뉴 이름 또는 카테고리 검색어", "text"),
+            "selected_menu_ID": ParamSpec("레시피를 열 메뉴 번호", "int"),
         },
     ),
     PageInfo(

@@ -30,6 +30,33 @@ def parse_date(value: str | None) -> date | None:
         raise ValueError("날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)") from None
 
 
+def normalize_range(
+    start: str | None,
+    end: str | None,
+    *,
+    required: bool = False,
+    max_days: int | None = None,
+) -> tuple[str | None, str | None]:
+    """기간 문자열의 검증 규칙을 한 곳에 모은다: 날짜 형식 · 필수 여부 · 시작 <= 종료 · 최대 기간.
+
+    통과하면 ISO 문자열 쌍을 돌려주고, 위반하면 사용자에게 보여줄 메시지로 ValueError 를 던진다.
+    DateRange(통계/챗봇), OrderFilter(주문·발주 화면), PageInfo.build_url(챗봇 링크)이 모두 이 함수를 쓴다.
+    """
+    start_d, end_d = parse_date(start), parse_date(end)
+
+    if required and (start_d is None or end_d is None):
+        raise ValueError("시작일과 종료일이 모두 필요합니다.")
+
+    if start_d and end_d:
+        if start_d > end_d:
+            raise ValueError("시작 날짜는 종료 날짜보다 늦을 수 없습니다.")
+        if max_days is not None and (end_d - start_d).days > max_days:
+            raise ValueError(f"조회 기간이 너무 깁니다. (최대 {max_days}일)")
+
+    return (start_d.isoformat() if start_d else None,
+            end_d.isoformat() if end_d else None)
+
+
 def resolve_period(period: str, today: date) -> tuple[date, date]:
     """상대 기간 이름을 (시작일, 종료일)로 바꾼다. 날짜 계산은 LLM 이 아니라 서버가 한다."""
     if period == "today":
@@ -65,10 +92,8 @@ class DateRange:
 
     @classmethod
     def parse(cls, start: str | None, end: str | None) -> DateRange:
-        start_d, end_d = parse_date(start), parse_date(end)
-        if start_d is None or end_d is None:
-            raise ValueError("시작일과 종료일이 모두 필요합니다.")
-        return cls._build(start_d, end_d)
+        start_s, end_s = normalize_range(start, end, required=True, max_days=MAX_RANGE_DAYS)
+        return cls(start_s, end_s)
 
     @classmethod
     def from_args(cls, args: Mapping[str, object], today: date) -> DateRange:
@@ -77,17 +102,10 @@ class DateRange:
         if start and end:
             return cls.parse(str(start).strip(), str(end).strip())
         if period:
-            return cls._build(*resolve_period(str(period).strip(), today))
+            start_d, end_d = resolve_period(str(period).strip(), today)
+            return cls.parse(start_d.isoformat(), end_d.isoformat())
         raise ValueError("기간이 필요합니다. period 또는 start_date·end_date를 지정하세요. "
                          "기간을 알 수 없으면 사용자에게 물어보세요.")
-
-    @classmethod
-    def _build(cls, start: date, end: date) -> DateRange:
-        if start > end:
-            raise ValueError("시작 날짜는 종료 날짜보다 늦을 수 없습니다.")
-        if (end - start).days > MAX_RANGE_DAYS:
-            raise ValueError("조회 기간은 최대 3년까지 가능합니다.")
-        return cls(start.isoformat(), end.isoformat())
 
 
 @dataclass(frozen=True)
@@ -112,11 +130,7 @@ class OrderFilter:
 
     def validate(self, allowed_statuses: Collection[str]) -> None:
         """잘못된 조건이면 사용자에게 보여줄 메시지와 함께 ValueError 를 던진다."""
-        start = parse_date(self.start_date)
-        end = parse_date(self.end_date)
-
-        if start and end and start > end:
-            raise ValueError("시작 날짜는 종료 날짜보다 늦을 수 없습니다.")
+        normalize_range(self.start_date, self.end_date)
 
         if self.status and self.status not in allowed_statuses:
             raise ValueError("올바르지 않은 처리 상태입니다.")

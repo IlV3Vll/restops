@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import card, empty_row, option_list, order_filter_form, order_detail_panel %}
+{% from "components/macros.html" import card, empty_row, option_list, order_filter_form, order_detail_panel, pagination %}
 
 {% block title %}발주 내역{% endblock %}
 
@@ -63,8 +63,9 @@
                                             start_date=flt.start_date,
                                             end_date=flt.end_date,
                                             status=flt.status,
-                                            selected_order_ID=order.order_id) }}">
-                            {{ order.order_id }}
+                                            page=pager.page.query_value(),
+                                            selected_order_ID=order.purchase_order_id) }}">
+                            {{ order.purchase_order_id }}
                         </a>
                     </td>
                     <td>{{ order.employee_id if order.employee_id else '-' }}</td>
@@ -77,11 +78,12 @@
                 {% endfor %}
             </tbody>
         </table>
+        {{ pagination(pager, 'purchase_orders.list_orders', {'start_date': flt.start_date, 'end_date': flt.end_date, 'status': flt.status}) }}
         {% endcall %}
     </div>
 
     <!-- 오른쪽: 발주 상세 -->
-    {{ order_detail_panel(selected_order_ID, order_items, {
+    {{ order_detail_panel(selected_order.purchase_order_id if selected_order else none, order_items, {
         'title': '발주 상세 정보',
         'id_label': '발주 ID',
         'name_header': '식자재명',

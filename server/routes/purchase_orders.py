@@ -3,8 +3,9 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, redirect, request, url_for
 
-from repositories import PurchaseItem, PurchaseOrderRepository
-from ._common import render_order_page
+from repositories import OrderFilter, Page, PurchaseItem, PurchaseOrderRepository
+from statuses import PURCHASE_STATUS_OPTIONS, status_values
+from ._common import render_query_page
 
 logger = logging.getLogger(__name__)
 
@@ -14,9 +15,35 @@ repo = PurchaseOrderRepository()
 TEMPLATE = 'purchase_orders.html'
 
 
+def _render_list(error_message: str | None = None) -> str:
+    """발주 화면(등록 폼 + 내역 조회 + 상세). 등록 실패 시에는 사유(error_message)를 붙여 같은 화면을 다시 그린다."""
+    flt = OrderFilter.from_args(request.args)
+    page = Page.from_args(request.args)
+    selected_id = request.args.get('selected_order_ID', type=int)
+
+    queries = {}
+    try:
+        flt.validate(status_values(PURCHASE_STATUS_OPTIONS))
+    except ValueError as e:  # 잘못된 검색 조건 → 조회하지 않고 사유만 표시
+        error_message = str(e)
+    else:
+        queries['orders'] = lambda: repo.search(flt, page)
+        if selected_id is not None:  # 발주를 선택했을 때만 상세(발주 품목)를 조회
+            queries['selected_order'] = lambda: repo.find(selected_id)
+            queries['order_items'] = lambda: repo.find_items(selected_id)
+
+    return render_query_page(
+        TEMPLATE,
+        queries=queries,
+        error_message=error_message,
+        flt=flt,
+        status_options=PURCHASE_STATUS_OPTIONS,
+    )
+
+
 @bp.route('/', methods=['GET'])
 def list_orders():
-    return render_order_page(TEMPLATE, repo)
+    return _render_list()
 
 
 @bp.route('/create', methods=['POST'])
@@ -26,10 +53,10 @@ def create_order():
         repo.create(employee_id, status, items)
 
     except ValueError as e:  # 입력값 오류 → 사유와 함께 화면 다시 표시
-        return render_order_page(TEMPLATE, repo, error_message=str(e)), 400
+        return _render_list(str(e)), 400
     except Exception:
         logger.exception("발주 등록 실패")
-        return render_order_page(TEMPLATE, repo, error_message="발주 등록 중 오류가 발생했습니다."), 500
+        return _render_list("발주 등록 중 오류가 발생했습니다."), 500
 
     return redirect(url_for('purchase_orders.list_orders'))
 
@@ -42,7 +69,7 @@ def _parse_create_form(form):
         raise ValueError("담당 직원 ID가 올바르지 않습니다.") from None
 
     status = form.get('status', 'PAID')
-    if status not in repo.allowed_statuses:
+    if status not in status_values(PURCHASE_STATUS_OPTIONS):
         raise ValueError("올바르지 않은 발주 상태입니다.")
 
     items = []

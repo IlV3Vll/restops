@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from .base import BaseRepository
+from .base import BaseRepository, escape_like
+from .pagination import Page, PagedResult
 
 
 class IngredientRepository(BaseRepository):
     """식자재 재고(ingredients) 조회."""
 
-    def search(self, keyword: str = "") -> list[dict]:
-        """이름에 keyword 가 포함된 재고 조회. keyword 가 비어 있으면 전체 조회."""
-        pattern = f"%{keyword}%" if keyword else None
-        return self._fetch_all(
+    def search(self, keyword: str, page: Page) -> PagedResult:
+        """이름에 keyword 가 포함된 재고를 한 페이지만 조회. keyword 가 비어 있으면 전체."""
+        pattern = f"%{escape_like(keyword)}%" if keyword else None
+        return self._fetch_page(
             """
             SELECT
                 ingredient_id,
@@ -20,4 +21,5 @@ class IngredientRepository(BaseRepository):
             ORDER BY ingredient_id DESC
             """,
             {"pattern": pattern},
+            page,
         )

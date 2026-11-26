@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import card, empty_row, order_filter_form, order_detail_panel %}
+{% from "components/macros.html" import card, empty_row, order_filter_form, order_detail_panel, pagination %}
 
 {% block title %}주문 내역{% endblock %}
 
@@ -33,6 +33,7 @@
                                             start_date=flt.start_date,
                                             end_date=flt.end_date,
                                             status=flt.status,
+                                            page=pager.page.query_value(),
                                             selected_order_ID=order.order_id) }}">
                             {{ order.order_id }}
                         </a>
@@ -52,11 +53,12 @@
                 {% endfor %}
             </tbody>
         </table>
+        {{ pagination(pager, 'orders.list_orders', {'start_date': flt.start_date, 'end_date': flt.end_date, 'status': flt.status}) }}
         {% endcall %}
     </div>
 
     <!-- 오른쪽: 주문 상세 -->
-    {{ order_detail_panel(selected_order_ID, order_items, {
+    {{ order_detail_panel(selected_order.order_id if selected_order else none, order_items, {
         'title': '주문 상세 정보',
         'id_label': '주문 ID',
         'name_header': '메뉴명',

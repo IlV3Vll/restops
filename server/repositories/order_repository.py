@@ -2,22 +2,16 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
+from .base import BaseRepository
 from .filters import OrderFilter
-from .order_base import OrderQueryRepository
+from .pagination import Page, PagedResult
 
 
-class OrderRepository(OrderQueryRepository):
+class OrderRepository(BaseRepository):
     """주문(orders / order_items) 조회."""
 
-    status_options = (
-        ("PAID", "결제 완료"),
-        ("IN_DELIVERY", "배송 중"),
-        ("COMPLETED", "주문 완료"),
-        ("REFUNDED", "환불 완료"),
-    )
-
-    def search(self, flt: OrderFilter) -> list[dict]:
-        return self._fetch_all(
+    def search(self, flt: OrderFilter, page: Page) -> PagedResult:
+        return self._fetch_page(
             """
             SELECT
                 order_id,
@@ -34,6 +28,18 @@ class OrderRepository(OrderQueryRepository):
             ORDER BY order_id DESC
             """,
             asdict(flt),
+            page,
+        )
+
+    def find(self, order_id: int) -> dict | None:
+        """주문 한 건. 없으면 None. (목록의 다른 페이지에 있는 주문도 상세를 열 수 있게 필터와 무관하게 조회)"""
+        return self._fetch_one(
+            """
+            SELECT order_id, customer_id, order_type, status, total_amount, ordered_at
+            FROM orders
+            WHERE order_id = %s
+            """,
+            (order_id,),
         )
 
     def find_items(self, order_id: int) -> list[dict]:

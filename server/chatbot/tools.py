@@ -20,14 +20,16 @@ from pages import get_page, routable_pages
 from repositories import (
     DateRange,
     IngredientRepository,
-    OrderRepository,
+    Page,
     SalesReportRepository,
 )
 from repositories.filters import PERIODS
+from statuses import ORDER_STATUS_OPTIONS
 
 logger = logging.getLogger(__name__)
 
 TOOL_ERROR_MESSAGE = "데이터를 조회하는 중 오류가 발생했습니다."
+STOCK_TOOL_LIMIT = 20  # 재고 도구가 한 번에 돌려주는 최대 건수 (DB 에서 이만큼만 읽는다)
 
 
 # ── 기반 ─────────────────────────────────────────────────────────────
@@ -121,20 +123,26 @@ def build_tools(
     ingredients: IngredientRepository,
     today_fn: Callable[[], date],
 ) -> ToolRegistry:
-    status_labels = dict(OrderRepository.status_options)
+    status_labels = dict(ORDER_STATUS_OPTIONS)
 
     def period_of(args: dict) -> DateRange:
         return DateRange.from_args(args, today_fn())
 
     # 1) 페이지 이동 ----------------------------------------------------
-    nav_props: dict[str, dict] = {}
+    # 같은 이름의 파라미터를 여러 페이지가 쓰면(q: 재고·메뉴, status: 주문·발주 ...) 설명을 합쳐서 한 속성으로 만든다.
+    nav_types: dict[str, str] = {}
+    nav_notes: dict[str, list[str]] = {}
     for page in routable_pages():
         for name, spec in page.params.items():
-            nav_props.setdefault(
-                name,
-                {"type": "integer" if spec.kind == "int" else "string",
-                 "description": f"{spec.description} (페이지별 허용값은 시스템 안내의 페이지 목록 참고)"},
-            )
+            nav_types.setdefault(name, "integer" if spec.kind == "int" else "string")
+            notes = nav_notes.setdefault(name, [])
+            if spec.description not in notes:
+                notes.append(spec.description)
+    nav_props: dict[str, dict] = {
+        name: {"type": nav_types[name],
+               "description": " / ".join(notes) + " (페이지별 허용값은 시스템 안내의 페이지 목록 참고)"}
+        for name, notes in nav_notes.items()
+    }
     nav_props["period"] = _PERIOD_PROP  # start_date/end_date 가 있는 페이지는 서버가 기간으로 변환
 
     def navigate(args: dict) -> dict:
@@ -207,12 +215,12 @@ def build_tools(
     def purchase_summary(args: dict) -> dict:
         rng = period_of(args)
         row = reports.purchase_summary(rng)
-        return {"period": [rng.start_date, rng.end_date], "definition": "취소 제외 발주 기준", **row}
+        return {"period": [rng.start_date, rng.end_date], "definition": "환불 제외 발주 기준", **row}
 
     def ingredient_stock(args: dict) -> dict:
         keyword = str(args.get("keyword", "")).strip()[:50]
-        rows = ingredients.search(keyword)
-        return {"keyword": keyword, "matches": len(rows), "items": rows[:20]}
+        result = ingredients.search(keyword, Page(1, STOCK_TOOL_LIMIT))
+        return {"keyword": keyword, "count": len(result.items), "has_more": result.has_next, "items": result.items}
 
     date_schema = {"type": "object", "properties": _DATE_PROPS}
 
@@ -233,10 +241,11 @@ def build_tools(
                         "description": "정렬 기준: quantity=판매 수량, revenue=매출 (기본 quantity)"},
              }}, top_menus),
         Tool("purchase_summary",
-             "기간의 식자재 발주 건수와 발주 비용 합계를 구한다. (취소 제외)",
+             "기간의 식자재 발주 건수와 발주 비용 합계를 구한다. (환불 제외)",
              date_schema, purchase_summary),
         Tool("ingredient_stock",
-             "식자재의 현재 재고 수량을 이름으로 조회한다. keyword 가 비면 전체 목록.",
+             f"식자재의 현재 재고 수량을 이름으로 조회한다. keyword 가 비면 전체 목록. 최대 {STOCK_TOOL_LIMIT}건까지만 "
+             "돌려주며 has_more 가 true 면 더 있다는 뜻이므로 검색어를 좁히거나 재고 페이지로 안내한다.",
              {"type": "object", "properties": {
                  "keyword": {"type": "string", "description": "식자재 이름(일부 가능)"}}},
              ingredient_stock),

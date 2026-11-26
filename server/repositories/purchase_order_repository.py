@@ -19,12 +19,6 @@ class PurchaseItem:
 class PurchaseOrderRepository(OrderQueryRepository):
     """발주(purchase_orders / purchase_order_items) 조회 및 등록."""
 
-    status_options = (
-        ("PAID", "결제 완료 (PAID)"),
-        ("PENDING", "대기 (PENDING)"),
-        ("CANCELLED", "취소 (CANCELLED)"),
-    )
-
     def search(self, flt: OrderFilter) -> list[dict]:
         # 공통 인터페이스 규약에 맞춰 PK 를 order_id 로 별칭 지정
         return self._fetch_all(

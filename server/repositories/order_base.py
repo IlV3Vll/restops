@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import ClassVar
 
 from .base import BaseRepository
 from .filters import OrderFilter
@@ -17,14 +16,9 @@ class OrderQueryRepository(BaseRepository, ABC):
     규약 (컬럼명이 달라도 SQL 별칭으로 맞춘다)
       - search()      : 각 행에 'order_id' 키가 있어야 한다.
       - find_items()  : 각 행에 'item_name', 'quantity', 'unit_price', 'sub_total' 키가 있어야 한다.
-      - status_options: (DB 값, 화면 표시명) 튜플의 튜플. 검증과 <select> 에 함께 쓰인다.
+
+    상태의 표시명과 허용 목록은 화면 계층(statuses.py)의 몫이라 여기에 두지 않는다.
     """
-
-    status_options: ClassVar[tuple[tuple[str, str], ...]] = ()
-
-    @property
-    def allowed_statuses(self) -> frozenset[str]:
-        return frozenset(value for value, _ in self.status_options)
 
     @abstractmethod
     def search(self, flt: OrderFilter) -> list[dict]:

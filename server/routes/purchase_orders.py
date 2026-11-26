@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 from flask import Blueprint, redirect, request, url_for
 
 from repositories import PurchaseItem, PurchaseOrderRepository
+from statuses import PURCHASE_STATUS_OPTIONS, status_values
 from ._common import render_order_page
 
 logger = logging.getLogger(__name__)
@@ -14,9 +15,13 @@ repo = PurchaseOrderRepository()
 TEMPLATE = 'purchase_orders.html'
 
 
+def _render(error_message: str | None = None) -> str:
+    return render_order_page(TEMPLATE, repo, PURCHASE_STATUS_OPTIONS, error_message=error_message)
+
+
 @bp.route('/', methods=['GET'])
 def list_orders():
-    return render_order_page(TEMPLATE, repo)
+    return _render()
 
 
 @bp.route('/create', methods=['POST'])
@@ -26,10 +31,10 @@ def create_order():
         repo.create(employee_id, status, items)
 
     except ValueError as e:  # 입력값 오류 → 사유와 함께 화면 다시 표시
-        return render_order_page(TEMPLATE, repo, error_message=str(e)), 400
+        return _render(str(e)), 400
     except Exception:
         logger.exception("발주 등록 실패")
-        return render_order_page(TEMPLATE, repo, error_message="발주 등록 중 오류가 발생했습니다."), 500
+        return _render("발주 등록 중 오류가 발생했습니다."), 500
 
     return redirect(url_for('purchase_orders.list_orders'))
 
@@ -42,7 +47,7 @@ def _parse_create_form(form):
         raise ValueError("담당 직원 ID가 올바르지 않습니다.") from None
 
     status = form.get('status', 'PAID')
-    if status not in repo.allowed_statuses:
+    if status not in status_values(PURCHASE_STATUS_OPTIONS):
         raise ValueError("올바르지 않은 발주 상태입니다.")
 
     items = []

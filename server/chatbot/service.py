@@ -6,7 +6,9 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
+from db import APP_TIMEZONE
 from pages import catalog_text
 from repositories import IngredientRepository, SalesReportRepository
 from .groq_client import ChatUnavailable, GroqClient
@@ -52,16 +54,17 @@ class ChatReply:
         return {"message": self.text, "links": self.links}
 
 
-def _seoul_today() -> date:
+def app_today() -> date:
+    """'오늘' 의 기준 날짜. DB 세션 타임존(db.APP_TIMEZONE)과 같은 시간대를 쓴다."""
     try:
-        from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo("Asia/Seoul")).date()
-    except Exception:  # tzdata 가 없는 환경(Windows 등)에서는 서버 로컬 날짜 사용
+        return datetime.now(ZoneInfo(APP_TIMEZONE)).date()
+    except Exception:  # tzdata 가 없는 환경(Windows 등): `pip install tzdata` 로 해결
+        logger.warning("타임존 %s 를 찾지 못해 서버 로컬 날짜를 사용합니다. (tzdata 설치 필요)", APP_TIMEZONE)
         return date.today()
 
 
 class ChatService:
-    def __init__(self, client: GroqClient, tools: ToolRegistry, today_fn: Callable[[], date] = _seoul_today):
+    def __init__(self, client: GroqClient, tools: ToolRegistry, today_fn: Callable[[], date] = app_today):
         self.client = client
         self.tools = tools
         self.today_fn = today_fn
@@ -116,5 +119,5 @@ class ChatService:
 
 
 def build_default_service() -> ChatService:
-    tools = build_tools(SalesReportRepository(), IngredientRepository(), _seoul_today)
+    tools = build_tools(SalesReportRepository(), IngredientRepository(), app_today)
     return ChatService(GroqClient(), tools)

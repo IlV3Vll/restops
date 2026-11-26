@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from decimal import Decimal
 
+from .base import BaseRepository
 from .filters import OrderFilter
-from .order_base import OrderQueryRepository
 from .pagination import Page, PagedResult
 
 
@@ -17,15 +17,14 @@ class PurchaseItem:
     unit_price: Decimal
 
 
-class PurchaseOrderRepository(OrderQueryRepository):
+class PurchaseOrderRepository(BaseRepository):
     """발주(purchase_orders / purchase_order_items) 조회 및 등록."""
 
     def search(self, flt: OrderFilter, page: Page) -> PagedResult:
-        # 공통 인터페이스 규약에 맞춰 PK 를 order_id 로 별칭 지정
         return self._fetch_page(
             """
             SELECT
-                purchase_order_id AS order_id,
+                purchase_order_id,
                 employee_id,
                 status,
                 total_amount,
@@ -41,10 +40,16 @@ class PurchaseOrderRepository(OrderQueryRepository):
             page,
         )
 
-    def exists(self, order_id: int) -> bool:
+    def find(self, purchase_order_id: int) -> dict | None:
+        """발주 한 건. 없으면 None. (목록의 다른 페이지에 있는 발주도 상세를 열 수 있게 필터와 무관하게 조회)"""
         return self._fetch_one(
-            "SELECT 1 AS found FROM purchase_orders WHERE purchase_order_id = %s", (order_id,)
-        ) is not None
+            """
+            SELECT purchase_order_id, employee_id, status, total_amount, processed_at
+            FROM purchase_orders
+            WHERE purchase_order_id = %s
+            """,
+            (purchase_order_id,),
+        )
 
     def find_items(self, order_id: int) -> list[dict]:
         return self._fetch_all(

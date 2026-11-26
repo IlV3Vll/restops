@@ -27,6 +27,31 @@
 {%- endmacro %}
 
 
+{#
+  이전/다음 페이지 이동 (페이지가 하나뿐이면 아무것도 그리지 않는다).
+  pager    : PagedResult (render_query_page / render_order_page 가 `pager` 로 전달)
+  endpoint : 목록 화면의 endpoint (예: 'stock.list_ingredients')
+  params   : 페이지를 넘겨도 유지할 검색 조건 {이름: 값}. page 는 자동으로 붙는다. 값이 None 이면 URL 에서 빠진다.
+#}
+{% macro pagination(pager, endpoint, params) -%}
+{% if pager and (pager.has_prev or pager.has_next) %}
+<nav class="pagination" aria-label="페이지 이동">
+    {% if pager.has_prev %}
+    <a href="{{ url_for(endpoint, **dict(params, page=pager.page.query_value(-1))) }}">← 이전</a>
+    {% else %}
+    <span class="disabled">← 이전</span>
+    {% endif %}
+    <span class="current">{{ pager.page.number }} 페이지</span>
+    {% if pager.has_next %}
+    <a href="{{ url_for(endpoint, **dict(params, page=pager.page.query_value(1))) }}">다음 →</a>
+    {% else %}
+    <span class="disabled">다음 →</span>
+    {% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+
 {# 주문/발주 공통 검색 폼 (기간 + 처리 상태). flt 는 OrderFilter #}
 {% macro order_filter_form(action, flt, options) -%}
 <form method="GET" action="{{ action }}">

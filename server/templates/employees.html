@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import card, empty_row %}
+{% from "components/macros.html" import card, empty_row, pagination %}
 
 {% block title %}직원 조회{% endblock %}
 
@@ -31,5 +31,6 @@
         {% endfor %}
     </tbody>
 </table>
+{{ pagination(pager, 'employees.list_employees', {}) }}
 {% endcall %}
 {% endblock %}

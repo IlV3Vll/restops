@@ -20,6 +20,7 @@ from pages import get_page, routable_pages
 from repositories import (
     DateRange,
     IngredientRepository,
+    Page,
     SalesReportRepository,
 )
 from repositories.filters import PERIODS
@@ -28,6 +29,7 @@ from statuses import ORDER_STATUS_OPTIONS
 logger = logging.getLogger(__name__)
 
 TOOL_ERROR_MESSAGE = "데이터를 조회하는 중 오류가 발생했습니다."
+STOCK_TOOL_LIMIT = 20  # 재고 도구가 한 번에 돌려주는 최대 건수 (DB 에서 이만큼만 읽는다)
 
 
 # ── 기반 ─────────────────────────────────────────────────────────────
@@ -211,8 +213,8 @@ def build_tools(
 
     def ingredient_stock(args: dict) -> dict:
         keyword = str(args.get("keyword", "")).strip()[:50]
-        rows = ingredients.search(keyword)
-        return {"keyword": keyword, "matches": len(rows), "items": rows[:20]}
+        result = ingredients.search(keyword, Page(1, STOCK_TOOL_LIMIT))
+        return {"keyword": keyword, "count": len(result.items), "has_more": result.has_next, "items": result.items}
 
     date_schema = {"type": "object", "properties": _DATE_PROPS}
 
@@ -236,7 +238,8 @@ def build_tools(
              "기간의 식자재 발주 건수와 발주 비용 합계를 구한다. (환불 제외)",
              date_schema, purchase_summary),
         Tool("ingredient_stock",
-             "식자재의 현재 재고 수량을 이름으로 조회한다. keyword 가 비면 전체 목록.",
+             f"식자재의 현재 재고 수량을 이름으로 조회한다. keyword 가 비면 전체 목록. 최대 {STOCK_TOOL_LIMIT}건까지만 "
+             "돌려주며 has_more 가 true 면 더 있다는 뜻이므로 검색어를 좁히거나 재고 페이지로 안내한다.",
              {"type": "object", "properties": {
                  "keyword": {"type": "string", "description": "식자재 이름(일부 가능)"}}},
              ingredient_stock),

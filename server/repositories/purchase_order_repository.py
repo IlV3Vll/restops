@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from .filters import OrderFilter
 from .order_base import OrderQueryRepository
+from .pagination import Page, PagedResult
 
 
 @dataclass(frozen=True)
@@ -19,9 +20,9 @@ class PurchaseItem:
 class PurchaseOrderRepository(OrderQueryRepository):
     """발주(purchase_orders / purchase_order_items) 조회 및 등록."""
 
-    def search(self, flt: OrderFilter) -> list[dict]:
+    def search(self, flt: OrderFilter, page: Page) -> PagedResult:
         # 공통 인터페이스 규약에 맞춰 PK 를 order_id 로 별칭 지정
-        return self._fetch_all(
+        return self._fetch_page(
             """
             SELECT
                 purchase_order_id AS order_id,
@@ -37,7 +38,13 @@ class PurchaseOrderRepository(OrderQueryRepository):
             ORDER BY purchase_order_id DESC
             """,
             asdict(flt),
+            page,
         )
+
+    def exists(self, order_id: int) -> bool:
+        return self._fetch_one(
+            "SELECT 1 AS found FROM purchase_orders WHERE purchase_order_id = %s", (order_id,)
+        ) is not None
 
     def find_items(self, order_id: int) -> list[dict]:
         return self._fetch_all(

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import card, empty_row, option_list, order_filter_form, order_detail_panel %}
+{% from "components/macros.html" import card, empty_row, option_list, order_filter_form, order_detail_panel, pagination %}
 
 {% block title %}발주 내역{% endblock %}
 
@@ -63,6 +63,7 @@
                                             start_date=flt.start_date,
                                             end_date=flt.end_date,
                                             status=flt.status,
+                                            page=pager.page.query_value(),
                                             selected_order_ID=order.order_id) }}">
                             {{ order.order_id }}
                         </a>
@@ -77,6 +78,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        {{ pagination(pager, 'purchase_orders.list_orders', {'start_date': flt.start_date, 'end_date': flt.end_date, 'status': flt.status}) }}
         {% endcall %}
     </div>
 

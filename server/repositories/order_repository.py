@@ -4,13 +4,14 @@ from dataclasses import asdict
 
 from .filters import OrderFilter
 from .order_base import OrderQueryRepository
+from .pagination import Page, PagedResult
 
 
 class OrderRepository(OrderQueryRepository):
     """주문(orders / order_items) 조회."""
 
-    def search(self, flt: OrderFilter) -> list[dict]:
-        return self._fetch_all(
+    def search(self, flt: OrderFilter, page: Page) -> PagedResult:
+        return self._fetch_page(
             """
             SELECT
                 order_id,
@@ -27,7 +28,11 @@ class OrderRepository(OrderQueryRepository):
             ORDER BY order_id DESC
             """,
             asdict(flt),
+            page,
         )
+
+    def exists(self, order_id: int) -> bool:
+        return self._fetch_one("SELECT 1 AS found FROM orders WHERE order_id = %s", (order_id,)) is not None
 
     def find_items(self, order_id: int) -> list[dict]:
         return self._fetch_all(

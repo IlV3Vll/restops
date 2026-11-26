@@ -114,6 +114,14 @@ PAGES: tuple[PageInfo, ...] = (
     ),
     PageInfo("통계"),  # 준비중
     PageInfo(
+        "메뉴", "menus.list_menus",
+        "메뉴 목록(이름·카테고리·가격)을 이름이나 카테고리로 검색하고, 메뉴를 선택하면 레시피(필요한 식자재와 수량)를 본다",
+        {
+            "q": ParamSpec("메뉴 이름 또는 카테고리 검색어", "text"),
+            "selected_menu_ID": ParamSpec("레시피를 열 메뉴 번호", "int"),
+        },
+    ),
+    PageInfo(
         "재고", "stock.list_ingredients",
         "식자재별 현재 재고 수량을 보고 이름으로 검색한다",
         {"q": ParamSpec("식자재 이름 검색어", "text")},

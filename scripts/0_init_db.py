@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 # scripts/0_init_db.py 기준: .parent는 scripts/, .parent.parent는 프로젝트 루트
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BASE_DIR / ".env"
-SCHEMA_FILE = BASE_DIR / "res" / "v1_init.sql"
+SCHEMA_FILE = BASE_DIR / "res" / "v2_init.sql"
 
 # .env 파일 명시적 로드
 if ENV_FILE.exists():

@@ -113,7 +113,15 @@ PAGES: tuple[PageInfo, ...] = (
             "selected_order_ID": ParamSpec("상세를 열 발주 번호", "int"),
         },
     ),
-    PageInfo("통계"),  # 준비중
+    PageInfo(
+        "통계", "statistics.dashboard",
+        "기간별 매출·판매량과 메뉴별 판매 실적 및 인기 메뉴 순위를 조회한다",
+        {
+            **_DATE_PARAMS,
+            "period": ParamSpec("집계 단위", "enum", (("day", "일별"), ("week", "주별"), ("month", "월별"))),
+            "sort_order": ParamSpec("날짜 정렬", "enum", (("asc", "오래된 날짜순"), ("desc", "최신 날짜순"))),
+        },
+    ),
     PageInfo(
         "재고", "stock.list_ingredients",
         "식자재별 현재 재고 수량을 보고 이름으로 검색한다",

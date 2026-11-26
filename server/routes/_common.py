@@ -45,6 +45,28 @@ def render_query_page(
     return render_template(template, error_message=error_message, **results, **context)
 
 
+def render_data_page(
+    template: str,
+    query: Callable[[], Mapping[str, Any]],
+    **context: Any,
+) -> str:
+    """저장소가 템플릿 데이터 묶음을 반환하는 조회 화면용."""
+    try:
+        results = query()
+    except ValueError as e:
+        results = {}
+        if not context.get("error_message"):
+            context["error_message"] = str(e)
+    except Exception:
+        logger.exception("페이지 데이터 조회 실패: %s", template)
+        results = {}
+        if not context.get("error_message"):
+            context["error_message"] = DB_ERROR_MESSAGE
+
+    template_context = {**context, **results}
+    return render_template(template, **template_context)
+
+
 def render_order_page(
     template: str,
     repo: OrderQueryRepository,

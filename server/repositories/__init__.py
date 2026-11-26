@@ -5,6 +5,7 @@ from .order_base import OrderQueryRepository
 from .order_repository import OrderRepository
 from .purchase_order_repository import PurchaseItem, PurchaseOrderRepository
 from .report_repository import SalesReportRepository
+from .statistic_repositories import StatisticRepository
 
 __all__ = [
     "DateRange",
@@ -16,4 +17,5 @@ __all__ = [
     "PurchaseItem",
     "PurchaseOrderRepository",
     "SalesReportRepository",
+    "StatisticRepository",
 ]

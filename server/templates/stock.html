@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import empty_row %}
+{% from "components/macros.html" import empty_row, pagination %}
 
 {% block title %}재고 조회{% endblock %}
 
@@ -48,5 +48,6 @@
             {% endfor %}
         </tbody>
     </table>
+    {{ pagination(pager, 'stock.list_ingredients', {'q': search_query or none}) }}
 </div>
 {% endblock %}

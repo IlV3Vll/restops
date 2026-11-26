@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from typing import Any, ClassVar
 
 from db import get_db_connection
+from .pagination import Page, PagedResult
 
 Params = Sequence[Any] | Mapping[str, Any] | None
 
@@ -53,3 +54,16 @@ class BaseRepository:
         with self._cursor() as cur:
             cur.execute(query, params)
             return cur.fetchone()
+
+    def _fetch_page(self, query: str, params: Mapping[str, Any] | None, page: Page) -> PagedResult:
+        """ORDER BY 로 끝나는 쿼리에 LIMIT/OFFSET 을 붙여 한 페이지만 가져온다.
+
+        '다음 페이지가 있는가' 를 알기 위해 size + 1 건을 읽고 (COUNT(*) 를 따로 돌리지 않는다),
+        초과분 한 건은 버린다. 정렬이 유일하지 않으면 페이지 사이에 행이 겹치거나 빠지므로
+        ORDER BY 는 기본키처럼 유일한 값으로 끝나야 한다.
+        """
+        rows = self._fetch_all(
+            query + "\nLIMIT %(page_limit)s OFFSET %(page_offset)s",
+            {**(params or {}), "page_limit": page.size + 1, "page_offset": page.offset},
+        )
+        return PagedResult(rows[: page.size], page, len(rows) > page.size)

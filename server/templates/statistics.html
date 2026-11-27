@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import card, empty_row %}
+
+{% block title %}통계 조회{% endblock %}
+
+
+{# 사이드바 메뉴 #}
+{% block sidebar %}
+<li><a href="#statistics-filter">통계 조회 조건</a></li>
+<li><a href="#statistics-summary">매출 요약</a></li>
+<li><a href="#menu-statistics">메뉴별 판매 통계</a></li>
+<li><a href="#daily-menu-statistics">날짜별 매출 통계</a></li>
+<li><a href="#ranking-statistics">인기 메뉴 순위</a></li>
+{% endblock %}
+
+
+{# 통계 콘텐츠 #}
+{% block content %}
+
+{# 1. 통계 조회 조건 #}
+{% call card('통계 조회', id='statistics-filter', divider=True) %}
+<form method="GET" action="{{ url_for('statistics.dashboard') }}">
+    <div class="statistics-filter">
+        <div class="filter-group">
+            <label>시작일</label>
+            <input type="date" name="start_date" value="{{ start_date }}">
+        </div>
+
+        <div class="filter-group">
+            <label>종료일</label>
+            <input type="date" name="end_date" value="{{ end_date }}">
+        </div>
+
+        <div class="filter-group">
+            <label>집계 단위</label>
+            <select name="period">
+                <option value="day" {% if period == 'day' %}selected{% endif %}>일별</option>
+                <option value="week" {% if period == 'week' %}selected{% endif %}>주별</option>
+                <option value="month" {% if period == 'month' %}selected{% endif %}>월별</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>날짜 정렬</label>
+            <select name="sort_order">
+                <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>오래된 날짜순</option>
+                <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>최신 날짜순</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="filter-group" style="margin-top: 20px;">
+        <label>조회할 메뉴 선택 (복수 선택 가능)</label>
+        <div class="menu-select">
+            {% for menu in menus %}
+            <label>
+                <input
+                    type="checkbox"
+                    name="menu_id"
+                    value="{{ menu.menu_id }}"
+                    {% if menu.menu_id in selected_menus %}checked{% endif %}
+                >
+                {{ menu.name }}
+            </label>
+            {% else %}
+            <p>등록된 메뉴가 없습니다.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div style="margin-top: 20px; display: flex; gap: 10px;">
+        <button type="submit" class="btn btn-primary">통계 조회</button>
+        <a href="{{ url_for('statistics.dashboard') }}" class="btn btn-sm">초기화</a>
+    </div>
+</form>
+{% endcall %}
+
+
+{# 2. 매출 요약 (DB 실패 시 []가 넘어와도 0으로 안전하게 처리) #}
+{% call card('매출 요약', id='statistics-summary', divider=True) %}
+<div class="summary-grid">
+    <div class="summary-item">
+        <h3>총 매출</h3>
+        <p>{{ (total_sales or 0) | won }}</p>
+    </div>
+
+    <div class="summary-item cost">
+        <h3>총 재료비</h3>
+        <p>{{ (total_cost or 0) | won }}</p>
+    </div>
+
+    <div class="summary-item">
+        <h3>총 판매량</h3>
+        <p>{{ "{:,}".format(total_quantity or 0) }}개</p>
+    </div>
+</div>
+{% endcall %}
+
+
+{# 3. 메뉴별 판매 통계 #}
+{% call card('메뉴별 판매 통계', id='menu-statistics', divider=True) %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>메뉴명</th>
+                <th>판매 수량</th>
+                <th>판매 금액</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in menu_statistics %}
+            <tr>
+                <td>{{ item.menu_name }}</td>
+                <td>{{ "{:,}".format(item.total_quantity) }}개</td>
+                <td>{{ item.total_sales | won }}</td>
+            </tr>
+            {% else %}
+            {{ empty_row(3, '조회된 판매 내역이 없습니다.') }}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endcall %}
+
+
+{# 4. 날짜별 판매 메뉴 상세 #}
+{% call card('날짜별 판매 메뉴 상세', id='daily-menu-statistics', divider=True) %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>날짜</th>
+                <th>메뉴명</th>
+                <th>판매 수량</th>
+                <th>매출 금액</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in daily_menu_statistics %}
+            <tr>
+                <td>{{ item.period_start.strftime('%Y-%m-%d') }}</td>
+                <td>{{ item.menu_name }}</td>
+                <td>{{ "{:,}".format(item.total_quantity) }}개</td>
+                <td>{{ item.total_sales | won }}</td>
+            </tr>
+            {% else %}
+            {{ empty_row(4, '조회된 판매 메뉴가 없습니다.') }}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endcall %}
+
+
+{# 5. 기간별 인기 메뉴 순위 #}
+{% call card('기간별 인기 메뉴 순위', id='ranking-statistics', divider=True) %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>기간</th>
+                <th>순위</th>
+                <th>메뉴명</th>
+                <th>판매 수량</th>
+                <th>판매 금액</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in ranking_statistics %}
+            <tr>
+                <td>{{ item.period_start.strftime('%Y-%m-%d') }}</td>
+                <td class="ranking-number">{{ item.ranking }}위</td>
+                <td>{{ item.menu_name }}</td>
+                <td>{{ "{:,}".format(item.total_quantity) }}개</td>
+                <td>{{ item.total_sales | won }}</td>
+            </tr>
+            {% else %}
+            {{ empty_row(5, '조회된 인기 메뉴가 없습니다.') }}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endcall %}
+
+{% endblock %}

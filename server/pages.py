@@ -112,7 +112,24 @@ PAGES: tuple[PageInfo, ...] = (
             "selected_order_ID": ParamSpec("상세를 열 발주 번호", "int"),
         },
     ),
-    PageInfo("통계"),  # 준비중
+    PageInfo(
+        "통계", "statistics.dashboard",
+        "기간·메뉴별 매출, 판매량, 발주 원가 요약과 일별·주별·월별 추이 및 메뉴 판매 순위를 조회한다",
+        {
+            **_DATE_PARAMS,
+            "menu_id": ParamSpec("필터링할 메뉴 번호", "int"),
+            "period": ParamSpec(
+                "집계 기간 단위",
+                "enum",
+                (("day", "일별"), ("week", "주별"), ("month", "월별")),
+            ),
+            "sort_order": ParamSpec(
+                "기간 정렬 순서",
+                "enum",
+                (("asc", "오름차순"), ("desc", "내림차순")),
+            ),
+        },
+    ),
     PageInfo(
         "메뉴", "menus.list_menus",
         "메뉴 목록(이름·카테고리·가격)을 이름이나 카테고리로 검색하고, 메뉴를 선택하면 레시피(필요한 식자재와 수량)를 본다",

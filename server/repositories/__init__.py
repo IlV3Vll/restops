@@ -6,6 +6,7 @@ from .order_repository import OrderRepository
 from .pagination import Page, PagedResult
 from .purchase_order_repository import PurchaseItem, PurchaseOrderRepository
 from .report_repository import SalesReportRepository
+from .statistics_repositories import StatisticsRepository
 
 __all__ = [
     "DateRange",
@@ -19,4 +20,5 @@ __all__ = [
     "PurchaseItem",
     "PurchaseOrderRepository",
     "SalesReportRepository",
+    "StatisticsRepository"
 ]

@@ -1,7 +1,7 @@
 # Restops (Restaurant Operations) DB
 
 식당 운영에 필요한 **주문, 발주, 재고 데이터를 통합 관리**하는 데이터베이스 및 웹 애플리케이션입니다.  
-FastAPI 기반의 SSR(Server-Side Rendering) 웹 인터페이스와 자연어 데이터 조회를 지원하는 AI 챗봇 위젯을 제공합니다.
+Flask 기반의 SSR(Server-Side Rendering) 웹 인터페이스와 자연어 데이터 조회를 지원하는 AI 챗봇 위젯을 제공합니다.
 
 ## 주요 기능
 
@@ -46,7 +46,7 @@ python scripts/4_chicken_seed_dataset.py
 python server/app.py
 ```
 
-서버 실행 후 브라우저에서 `http://localhost:8000`으로 접속합니다.
+서버 실행 후 브라우저에서 `http://localhost:5000`으로 접속합니다.
 
 ## 사용 방법
 

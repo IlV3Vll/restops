@@ -13,7 +13,7 @@ if ENV_FILE.exists():
 # 앱 전체의 시간 기준. '오늘' 계산(챗봇)과 DB 세션 타임존이 같은 값을 쓰도록 한 곳에서 정한다.
 # orders.ordered_at 등은 TIMESTAMP(타임존 없음)라서, 세션 타임존이 다르면
 # CURRENT_TIMESTAMP 로 저장된 시각과 '오늘' 경계가 어긋난다.
-APP_TIMEZONE = os.getenv("APP_TIMEZONE", "Asia/Seoul")
+APP_TIMEZONE = os.getenv("APP_TIMEZONE") or "Asia/Seoul"
 
 DB_CONFIG = {
     "host": os.getenv("DB_HOST"),

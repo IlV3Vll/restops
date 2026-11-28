@@ -19,9 +19,14 @@
 
         <main>
             {# 모든 페이지 공통 안내. 처리 결과(성공/경고/오류)는 notices.notify() → flash, 입력 오류는 error_message #}
-            {% for level, message in get_flashed_messages(with_categories=true) %}
-            <div class="alert alert-{{ level }}" role="status">{{ message }}</div>
-            {% endfor %}
+            {% set flashes = get_flashed_messages(with_categories=true) %}
+            {% if flashes %}
+            <div class="flash-layer">
+                {% for level, message in flashes %}
+                <div class="alert alert-{{ level }}" role="status" title="클릭하면 닫힙니다">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
             {% if error_message %}
             <div class="alert alert-error">{{ error_message }}</div>
             {% endif %}

@@ -10,6 +10,11 @@
     // 확인창은 JS 로만 동작하므로, 확인이 필요한 조작(삭제·재고 수정)은 JS 가 켜졌을 때만 보여 준다.
     document.querySelectorAll('[data-js-only]').forEach(function (el) { el.hidden = false; });
 
+    // 화면 가운데 안내(flash)는 몇 초 뒤 저절로 사라지고(CSS), 클릭하면 바로 닫힌다.
+    document.querySelectorAll('.flash-layer .alert').forEach(function (el) {
+        el.addEventListener('click', function () { el.remove(); });
+    });
+
     const dialog = document.getElementById('confirm-dialog');
     if (!dialog) return;
     const title = document.getElementById('confirm-title');

@@ -115,3 +115,22 @@ input, select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
     color: #888;
     margin-top: 6px;
 }
+/* ===== 안내 배너(성공/경고) · 위험 동작 ===== */
+.alert-success { background-color: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
+.alert-warning { background-color: #fff8e1; color: #8a6d00; border: 1px solid #ffe8a1; }
+.btn-danger { background-color: #dc3545; color: white; }
+.btn-danger:hover { background-color: #b02a37; }
+.form-actions { margin-top: 15px; }
+
+/* ===== 메뉴 추가 / 삭제 ===== */
+.menu-create summary, .danger-zone summary { cursor: pointer; }
+.menu-create summary h2 { display: inline; font-size: 1.25rem; }
+.menu-create h4 { margin: 15px 0 10px; }
+.menu-create .form-group { flex-wrap: wrap; }
+.recipe-row select { min-width: 220px; }
+.danger-zone { margin-top: 20px; padding-top: 15px; border-top: 1px solid #e1e4e8; }
+.danger-zone summary { color: #b71c1c; }
+.danger-zone p { margin: 10px 0; color: #555; font-size: 0.9rem; }
+.menu-create #menu-name { width: 170px; }
+.menu-create #menu-category { width: 130px; }
+.menu-create #menu-price { width: 110px; }

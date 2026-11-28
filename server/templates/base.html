@@ -18,6 +18,10 @@
 
         <main>
             {# 모든 페이지 공통: 라우트가 error_message 를 넘기면 상단에 표시 #}
+            {# PRG 이후 안내(성공/경고): notices.py 의 코드만 표시 #}
+            {% if notice %}
+            <div class="alert alert-{{ notice.level }}" role="status">{{ notice.message }}</div>
+            {% endif %}
             {% if error_message %}
             <div class="alert alert-error">{{ error_message }}</div>
             {% endif %}

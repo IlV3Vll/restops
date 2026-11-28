@@ -23,3 +23,10 @@ class IngredientRepository(BaseRepository):
             {"pattern": pattern},
             page,
         )
+
+    def options(self, limit: int = 500) -> list[dict]:
+        """선택 목록(<select>)용: 이름순 식자재 (id, 이름, 단위)."""
+        return self._fetch_all(
+            "SELECT ingredient_id, name, unit FROM ingredients ORDER BY name, ingredient_id LIMIT %s",
+            (limit,),
+        )

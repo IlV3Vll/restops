@@ -5,6 +5,7 @@ from datetime import datetime
 
 from flask import Flask, request, url_for
 
+from notices import lookup as lookup_notice
 from pages import PAGES
 
 
@@ -21,6 +22,11 @@ def datetime_minute(value: datetime | None) -> str:
 def init_templating(app: Flask) -> None:
     app.add_template_filter(won, "won")
     app.add_template_filter(datetime_minute, "datetime_minute")
+
+    @app.context_processor
+    def inject_notice():
+        # PRG 후 상단에 띄울 안내 (?notice=코드). 모르는 코드는 무시한다.
+        return {"notice": lookup_notice(request.args.get("notice"))}
 
     @app.context_processor
     def inject_nav():

@@ -110,27 +110,35 @@ class DateRange:
 
 @dataclass(frozen=True)
 class OrderFilter:
-    """주문/발주 목록이 공유하는 검색 조건.
-
-    dataclasses.asdict() 결과를 SQL 의 이름 파라미터(%(start_date)s ...)에 그대로 넘긴다.
-    """
+    """주문/발주 목록이 공유하는 검색 조건."""
 
     start_date: str | None = None
     end_date: str | None = None
     status: str | None = None
+    order_type: str | None = None
 
     @classmethod
     def from_args(cls, args: Mapping[str, str]) -> OrderFilter:
-        """쿼리스트링에서 조건을 읽는다. (검증은 validate 에서)"""
         return cls(
             start_date=args.get("start_date") or None,
             end_date=args.get("end_date") or None,
             status=args.get("status") or None,
+            order_type=args.get("order_type") or None,
         )
 
-    def validate(self, allowed_statuses: Collection[str]) -> None:
-        """잘못된 조건이면 사용자에게 보여줄 메시지와 함께 ValueError 를 던진다."""
+    def validate(
+        self,
+        allowed_statuses: Collection[str],
+        allowed_order_types: Collection[str] | None = None,
+    ) -> None:
         normalize_range(self.start_date, self.end_date)
 
         if self.status and self.status not in allowed_statuses:
             raise ValueError("올바르지 않은 처리 상태입니다.")
+
+        if self.order_type:
+            if allowed_order_types is None:
+                raise ValueError("주문 유형을 사용할 수 없는 화면입니다.")
+
+            if self.order_type not in allowed_order_types:
+                raise ValueError("올바르지 않은 주문 유형입니다.")

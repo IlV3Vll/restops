@@ -11,7 +11,12 @@
 <div class="orders-layout">
     <div class="orders-left">
         {% call card('주문 내역 조회', id='order-list', divider=True) %}
-        {{ order_filter_form(url_for('orders.list_orders'), flt, status_options) }}
+        {{ order_filter_form(
+            url_for('orders.list_orders'),
+            flt,
+            status_options,
+            show_order_type=True
+        ) }}
 
         <!-- 주문 목록 -->
         <table>
@@ -33,6 +38,7 @@
                                             start_date=flt.start_date,
                                             end_date=flt.end_date,
                                             status=flt.status,
+                                            order_type=flt.order_type,
                                             page=pager.page.query_value(),
                                             selected_order_ID=order.order_id) }}">
                             {{ order.order_id }}
@@ -53,7 +59,16 @@
                 {% endfor %}
             </tbody>
         </table>
-        {{ pagination(pager, 'orders.list_orders', {'start_date': flt.start_date, 'end_date': flt.end_date, 'status': flt.status}) }}
+        {{ pagination(
+            pager,
+            'orders.list_orders',
+            {
+                'start_date': flt.start_date,
+                'end_date': flt.end_date,
+                'status': flt.status,
+                'order_type': flt.order_type
+            }
+        ) }}
         {% endcall %}
     </div>
 

@@ -1,3 +1,4 @@
+
 from flask import Blueprint, request
 
 from repositories import OrderFilter, OrderRepository, Page
@@ -16,13 +17,18 @@ def list_orders():
 
     queries = {}
     error_message = None
+
     try:
-        flt.validate(status_values(ORDER_STATUS_OPTIONS))
-    except ValueError as e:  # 잘못된 검색 조건 → 조회하지 않고 사유만 표시
+        flt.validate(
+            status_values(ORDER_STATUS_OPTIONS),
+            allowed_order_types=("HALL", "DELIVERY"),
+        )
+    except ValueError as e:
         error_message = str(e)
     else:
         queries['orders'] = lambda: repo.search(flt, page)
-        if selected_id is not None:  # 주문을 선택했을 때만 상세(주문 메뉴)를 조회
+
+        if selected_id is not None:
             queries['selected_order'] = lambda: repo.find(selected_id)
             queries['order_items'] = lambda: repo.find_items(selected_id)
 

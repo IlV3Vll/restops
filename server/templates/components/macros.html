@@ -53,18 +53,36 @@
 
 
 {# 주문/발주 공통 검색 폼 (기간 + 처리 상태). flt 는 OrderFilter #}
-{% macro order_filter_form(action, flt, options) -%}
+
+{% macro order_filter_form(action, flt, options, show_order_type=False) -%}
 <form method="GET" action="{{ action }}">
     <div class="form-group">
         <label>시작일</label>
-        <input type="date" name="start_date" value="{{ flt.start_date or '' }}">
+        <input type="date" name="start_date"
+               value="{{ flt.start_date or '' }}">
 
         <label>종료일</label>
-        <input type="date" name="end_date" value="{{ flt.end_date or '' }}">
+        <input type="date" name="end_date"
+               value="{{ flt.end_date or '' }}">
+
+        {% if show_order_type %}
+        <label>주문 유형</label>
+        <select name="order_type">
+            <option value="">전체 유형</option>
+            <option value="HALL"
+                {% if flt.order_type == 'HALL' %}selected{% endif %}>
+                매장
+            </option>
+            <option value="DELIVERY"
+                {% if flt.order_type == 'DELIVERY' %}selected{% endif %}>
+                배달
+            </option>
+        </select>
+        {% endif %}
 
         <label>처리 상태</label>
         <select name="status">
-            <option value="" {{ 'selected' if not flt.status else '' }}>전체 상태</option>
+            <option value="">전체 상태</option>
             {{ option_list(options, flt.status) }}
         </select>
 
@@ -73,6 +91,7 @@
     </div>
 </form>
 {%- endmacro %}
+
 
 
 {#

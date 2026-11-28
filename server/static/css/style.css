@@ -83,3 +83,35 @@ input, select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
 .chat-link:hover { background: #dde6f1; }
 #chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #e1e4e8; flex-shrink: 0; }
 #chat-input { flex: 1; min-width: 0; }
+/* 통계 기능별 실제 적용 필터 */
+.filter-description {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #777;
+    margin: 12px 0 16px;
+    line-height: 1.5;
+}
+
+/* 필터 안내 제목 */
+.filter-description .filter-label {
+    font-weight: 600;
+    color: #555;
+}
+
+/* 필터 조건 태그 */
+.filter-description span:not(.filter-label) {
+    background: #f1f3f5;
+    padding: 4px 9px;
+    border-radius: 5px;
+}
+
+/* 총 발주액 개별 필터 안내 */
+.summary-item small {
+    display: block;
+    font-size: 12px;
+    color: #888;
+    margin-top: 6px;
+}

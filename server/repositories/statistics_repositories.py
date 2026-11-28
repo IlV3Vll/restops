@@ -25,7 +25,7 @@ class StatisticsRepository(BaseRepository):
         if start_date and end_date and start_date > end_date:
             raise ValueError("시작일은 종료일보다 늦을 수 없습니다.")
 
-        norm_period = period if period in ("day", "week", "month") else "day"
+        norm_period = period if period in ("day", "week", "month", "year") else "day"
         norm_sort = "ASC" if (sort_order if sort_order in ("asc", "desc") else "asc") == "asc" else "DESC"
         return norm_period, norm_sort
 
@@ -34,7 +34,7 @@ class StatisticsRepository(BaseRepository):
         cls,
         start_date: str,
         end_date: str,
-        selected_menus: list[int],
+        selected_categories: list[str],
         period: str,
         sort_order: str = "asc",
     ) -> tuple[str, list, str]:
@@ -50,14 +50,14 @@ class StatisticsRepository(BaseRepository):
         if end_date:
             conditions.append("o.ordered_at < (%s::date + INTERVAL '1 day')")
             params.append(end_date)
-        if selected_menus:
-            conditions.append("oi.menu_id = ANY(%s)")
-            params.append(selected_menus)
+        if selected_categories:
+            conditions.append("m.category = ANY(%s)")
+            params.append(selected_categories)
 
         cte = f"""
             WITH sales_base AS (
                 SELECT DATE_TRUNC(%s, o.ordered_at)::date AS period_start,
-                       oi.menu_id, m.name AS menu_name, oi.quantity,
+                       o.order_id, oi.menu_id, m.name AS menu_name, oi.quantity,
                        oi.unit_price, oi.quantity * oi.unit_price AS sales_amount
                 FROM orders o
                 JOIN order_items oi ON o.order_id = oi.order_id
@@ -67,27 +67,32 @@ class StatisticsRepository(BaseRepository):
         """
         return cte, [norm_period] + params, sort_direction
 
-    def list_menus(self) -> list[dict]:
+    def list_categories(self) -> list[str]:
         with self._cursor() as cur:
-            cur.execute("SELECT menu_id, name, price FROM menus ORDER BY menu_id")
-            return cur.fetchall()
+            cur.execute("""
+                SELECT DISTINCT category
+                FROM menus
+                WHERE category IS NOT NULL
+                ORDER BY category
+            """)
+            return [row["category"] for row in cur.fetchall()]
 
     def sales_summary(
         self,
         *,
         start_date: str,
         end_date: str,
-        selected_menus: list[int],
+        selected_categories: list[str],
         period: str,
     ) -> dict:
         cte, query_params, _ = self._build_sales_cte(
-            start_date, end_date, selected_menus, period
+            start_date, end_date, selected_categories, period
         )
         with self._cursor() as cur:
             cur.execute(
                 cte + """
                 SELECT COALESCE(SUM(sales_amount), 0) AS total_sales,
-                       COALESCE(SUM(quantity), 0) AS total_quantity
+                    COUNT(DISTINCT order_id) AS total_order_count
                 FROM sales_base
                 """,
                 query_params,
@@ -97,21 +102,38 @@ class StatisticsRepository(BaseRepository):
     def total_cost(self, *, start_date: str, end_date: str) -> int:
         self._validate_and_normalize(start_date, end_date, "day", "asc")
 
-        conditions = ["po.status IN ('PAID', 'IN_DELIVERY', 'COMPLETED')"]
+        conditions = ["pol.status = 'COMPLETED'"]
         params: list[str] = []
+
         if start_date:
-            conditions.append("po.processed_at >= %s::date")
+            conditions.append("pol.logged_at >= %s::date")
             params.append(start_date)
+
         if end_date:
-            conditions.append("po.processed_at < (%s::date + INTERVAL '1 day')")
+            conditions.append(
+                "pol.logged_at < (%s::date + INTERVAL '1 day')"
+            )
             params.append(end_date)
 
         with self._cursor() as cur:
             cur.execute(
-                "SELECT COALESCE(SUM(po.total_amount), 0) AS total_cost "
-                "FROM purchase_orders po WHERE " + " AND ".join(conditions),
+                """
+                SELECT COALESCE(SUM(completed_logs.total_amount), 0) AS total_cost
+                FROM (
+                    SELECT DISTINCT ON (pol.purchase_order_id)
+                        pol.purchase_order_id,
+                        pol.total_amount
+                    FROM purchase_order_logs pol
+                    WHERE
+                """ + " AND ".join(conditions) + """
+                    ORDER BY
+                        pol.purchase_order_id,
+                        pol.logged_at DESC
+                ) AS completed_logs
+                """,
                 params,
             )
+
             row = cur.fetchone()
             return row["total_cost"]
 
@@ -120,11 +142,11 @@ class StatisticsRepository(BaseRepository):
         *,
         start_date: str,
         end_date: str,
-        selected_menus: list[int],
+        selected_categories: list[str],
         period: str,
     ) -> list[dict]:
         cte, query_params, _ = self._build_sales_cte(
-            start_date, end_date, selected_menus, period
+            start_date, end_date, selected_categories, period
         )
         with self._cursor() as cur:
             cur.execute(
@@ -143,12 +165,12 @@ class StatisticsRepository(BaseRepository):
         *,
         start_date: str,
         end_date: str,
-        selected_menus: list[int],
+        selected_categories: list[str],
         period: str,
         sort_order: str,
     ) -> list[dict]:
         cte, query_params, sort_direction = self._build_sales_cte(
-            start_date, end_date, selected_menus, period, sort_order
+            start_date, end_date, selected_categories, period, sort_order
         )
         with self._cursor() as cur:
             cur.execute(
@@ -167,12 +189,12 @@ class StatisticsRepository(BaseRepository):
         *,
         start_date: str,
         end_date: str,
-        selected_menus: list[int],
+        selected_categories: list[str],
         period: str,
         sort_order: str,
     ) -> list[dict]:
         cte, query_params, sort_direction = self._build_sales_cte(
-            start_date, end_date, selected_menus, period, sort_order
+            start_date, end_date, selected_categories, period, sort_order
         )
         with self._cursor() as cur:
             cur.execute(
@@ -183,40 +205,6 @@ class StatisticsRepository(BaseRepository):
                 FROM sales_base
                 GROUP BY period_start, menu_id, menu_name
                 ORDER BY period_start {sort_direction}, total_quantity DESC
-                """,
-                query_params,
-            )
-            return cur.fetchall()
-
-    def ranking_statistics(
-        self,
-        *,
-        start_date: str,
-        end_date: str,
-        selected_menus: list[int],
-        period: str,
-        sort_order: str,
-    ) -> list[dict]:
-        cte, query_params, sort_direction = self._build_sales_cte(
-            start_date, end_date, selected_menus, period, sort_order
-        )
-        with self._cursor() as cur:
-            cur.execute(
-                cte + f""",
-                menu_ranking AS (
-                    SELECT period_start, menu_id, menu_name,
-                           SUM(quantity) AS total_quantity,
-                           SUM(sales_amount) AS total_sales,
-                           ROW_NUMBER() OVER (
-                               PARTITION BY period_start
-                               ORDER BY SUM(quantity) DESC, menu_id ASC
-                           ) AS ranking
-                    FROM sales_base
-                    GROUP BY period_start, menu_id, menu_name
-                )
-                SELECT period_start, ranking, menu_name, total_quantity, total_sales
-                FROM menu_ranking
-                ORDER BY period_start {sort_direction}, ranking ASC
                 """,
                 query_params,
             )

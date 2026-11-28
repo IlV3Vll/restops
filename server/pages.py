@@ -100,6 +100,7 @@ PAGES: tuple[PageInfo, ...] = (
         {
             **_DATE_PARAMS,
             "status": ParamSpec("주문 처리 상태", "enum", ORDER_STATUS_OPTIONS),
+            "order_type": ParamSpec("주문 유형", "enum", (("HALL", "매장"), ("DELIVERY", "배달"))),
             "selected_order_ID": ParamSpec("상세를 열 주문 번호", "int"),
         },
     ),

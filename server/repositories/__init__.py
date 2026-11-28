@@ -6,6 +6,13 @@ from .menu_repository import MenuInUseError, MenuRepository
 from .order_repository import OrderRepository
 from .pagination import Page, PagedResult
 from .purchase_order_repository import PurchaseItem, PurchaseOrderRepository
+from .readonly import (
+    ReadOnlyEmployeeRepository,
+    ReadOnlyIngredientRepository,
+    ReadOnlyMenuRepository,
+    ReadOnlyOrderRepository,
+    ReadOnlyPurchaseOrderRepository,
+)
 from .report_repository import SalesReportRepository
 from .statistics_repositories import StatisticsRepository
 
@@ -23,6 +30,11 @@ __all__ = [
     "PagedResult",
     "PurchaseItem",
     "PurchaseOrderRepository",
+    "ReadOnlyEmployeeRepository",
+    "ReadOnlyIngredientRepository",
+    "ReadOnlyMenuRepository",
+    "ReadOnlyOrderRepository",
+    "ReadOnlyPurchaseOrderRepository",
     "RecipeLine",
     "SalesReportRepository",
     "StatisticsRepository",

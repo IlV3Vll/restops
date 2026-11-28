@@ -11,6 +11,11 @@ NOTICES: dict[str, tuple[str, str]] = {
     "menu_deleted": ("success", "메뉴를 삭제했습니다."),
     "menu_not_found": ("warning", "이미 삭제되었거나 존재하지 않는 메뉴입니다."),
     "menu_in_use": ("error", "주문 내역에서 사용된 메뉴는 삭제할 수 없습니다."),
+    "stock_updated": ("success", "재고 수량을 변경했습니다."),
+    "stock_unchanged": ("warning", "수량이 그대로라 변경하지 않았습니다."),
+    "stock_conflict": ("warning", "그 사이 다른 처리(주문·발주 등)로 재고가 바뀌어 적용하지 않았습니다. 현재 수량을 확인한 뒤 다시 시도해 주세요."),
+    "stock_not_found": ("warning", "존재하지 않는 식자재입니다."),
+    "stock_invalid": ("error", "재고 수량은 0 이상의 정수여야 합니다."),
 }
 
 

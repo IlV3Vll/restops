@@ -1,6 +1,6 @@
 from .employee_repository import EmployeeRepository
 from .filters import DateRange, OrderFilter, StatsFilter
-from .ingredient_repository import IngredientRepository
+from .ingredient_repository import MAX_STOCK_QUANTITY, IngredientRepository
 from .menu_draft import MenuDraft, RecipeLine
 from .menu_repository import MenuInUseError, MenuRepository
 from .order_repository import OrderRepository
@@ -13,6 +13,7 @@ __all__ = [
     "DateRange",
     "EmployeeRepository",
     "IngredientRepository",
+    "MAX_STOCK_QUANTITY",
     "MenuDraft",
     "MenuInUseError",
     "MenuRepository",

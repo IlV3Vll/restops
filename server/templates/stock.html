@@ -34,20 +34,49 @@
                 <th>재고 ID</th>
                 <th>재고명</th>
                 <th>재고 수량(단위)</th>
+                <th class="stock-adjust-col">수량 조정</th>
             </tr>
         </thead>
         <tbody>
             {% for ingredient in ingredients %}
-            <tr>
+            <tr id="ingredient-{{ ingredient.ingredient_id }}" data-stock-row
+                data-name="{{ ingredient.name }}" data-unit="{{ ingredient.unit }}"
+                data-current="{{ ingredient.stock_quantity }}" data-max="{{ max_stock }}">
                 <td>#{{ ingredient.ingredient_id }}</td>
                 <td>{{ ingredient.name }}</td>
-                <td>{{ ingredient.stock_info }}</td>
+                <td>{{ ingredient.stock_quantity }}{{ ingredient.unit }}</td>
+                {# 수량 조정은 확인 단계가 JS 로 동작하므로 JS 가 켜졌을 때만 보인다 (CSS: .stock-js) #}
+                <td class="stock-adjust-col">
+                    <div class="stock-controls">
+                        <button type="button" class="btn btn-sm" data-delta="-10" aria-label="10 줄이기">−10</button>
+                        <button type="button" class="btn btn-sm" data-delta="-1" aria-label="1 줄이기">−1</button>
+                        <input type="number" class="stock-input" min="0" max="{{ max_stock }}" step="1"
+                               value="{{ ingredient.stock_quantity }}" aria-label="{{ ingredient.name }} 변경할 수량">
+                        <button type="button" class="btn btn-sm" data-delta="1" aria-label="1 늘리기">+1</button>
+                        <button type="button" class="btn btn-sm" data-delta="10" aria-label="10 늘리기">+10</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-apply disabled>변경</button>
+                    </div>
+                    <form method="POST" class="stock-confirm" hidden
+                          action="{{ url_for('stock.adjust_stock', ingredient_id=ingredient.ingredient_id) }}">
+                        <input type="hidden" name="expected_quantity" value="{{ ingredient.stock_quantity }}">
+                        <input type="hidden" name="new_quantity" value="">
+                        <input type="hidden" name="q" value="{{ search_query }}">
+                        <input type="hidden" name="page" value="{{ pager.page.number if pager else 1 }}">
+                        <span class="stock-confirm-text" role="alert"></span>
+                        <button type="submit" class="btn btn-primary btn-sm">확인</button>
+                        <button type="button" class="btn btn-sm" data-cancel>취소</button>
+                    </form>
+                </td>
             </tr>
             {% else %}
-            {{ empty_row(3, '등록된 재고 사항이 없습니다.') }}
+            {{ empty_row(4, '등록된 재고 사항이 없습니다.') }}
             {% endfor %}
         </tbody>
     </table>
     {{ pagination(pager, 'stock.list_ingredients', {'q': search_query or none}) }}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/stock.js') }}" defer></script>
 {% endblock %}

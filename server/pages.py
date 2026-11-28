@@ -149,13 +149,18 @@ def get_page(endpoint: str | None) -> PageInfo | None:
 
 
 def catalog_text() -> str:
-    """챗봇 시스템 프롬프트에 넣을 페이지 목록."""
+    """챗봇 시스템 프롬프트에 넣을 페이지 목록. (토큰 절약: 페이지당 2줄, 날짜 파라미터는 이름만)"""
     lines = []
     for page in routable_pages():
         lines.append(f"- {page.endpoint} ({page.label}): {page.description}")
+        parts = []
         for name, spec in page.params.items():
-            detail = spec.description
-            if spec.kind == "enum":
-                detail += " [" + ", ".join(f"{v}={label}" for v, label in spec.choices) + "]"
-            lines.append(f"    · {name}: {detail}")
+            if spec.kind == "date":
+                parts.append(name)
+            elif spec.kind == "enum":
+                parts.append(f"{name}[" + ",".join(f"{v}={label}" for v, label in spec.choices) + "]")
+            else:
+                parts.append(f"{name}({spec.description})")
+        if parts:
+            lines.append("  params: " + "; ".join(parts))
     return "\n".join(lines)

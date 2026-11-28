@@ -107,15 +107,13 @@ class ToolRegistry:
 
 # ── 스키마 조각 ──────────────────────────────────────────────────────
 
-_PERIOD_PROP = {
-    "type": "string",
-    "enum": list(PERIODS),
-    "description": "상대 기간. " + " / ".join(f"{k}={v}" for k, v in PERIODS.items()),
-}
+# 토큰 절약: 모든 도구 정의가 매 호출마다 모델에 전달되므로 설명은 최소로 둔다.
+# period 값의 뜻은 시스템 프롬프트(service.py)에 한 번만 적는다.
+_PERIOD_PROP = {"type": "string", "enum": list(PERIODS)}
 _DATE_PROPS = {
     "period": _PERIOD_PROP,
-    "start_date": {"type": "string", "description": "시작일 YYYY-MM-DD (end_date 와 함께 사용, period 보다 우선)"},
-    "end_date": {"type": "string", "description": "종료일 YYYY-MM-DD (포함)"},
+    "start_date": {"type": "string", "description": "YYYY-MM-DD (period 보다 우선)"},
+    "end_date": {"type": "string", "description": "YYYY-MM-DD (포함)"},
 }
 
 
@@ -144,14 +142,31 @@ def _id_arg(args: dict, key: str) -> int:
     return value
 
 
+def _navigate_reply(page, params: dict) -> str:
+    """이동 안내 문장. 값은 페이지 명세(허용 목록)로 걸러진 것만 쓰고, 열거형은 표시명으로 바꾼다."""
+    parts = []
+    start, end = params.get("start_date"), params.get("end_date")
+    if start and end:
+        parts.append(f"기간 {start} ~ {end}")
+    for name, value in params.items():
+        spec = page.params.get(name)
+        if spec is None or value in (None, "") or name in ("start_date", "end_date"):
+            continue
+        if spec.kind == "enum":
+            value = dict(spec.choices).get(str(value), value)
+        parts.append(f"{spec.description.split(' (')[0]} {value}")
+    tail = f" ({', '.join(parts)})" if parts else ""
+    return f"{page.label} 페이지로 이동하는 버튼을 준비했습니다.{tail}"
+
+
 def _list_page(args: dict) -> Page:
     """목록 도구 공통: limit(1~20, 기본 10)과 page(1~50, 기본 1)."""
     return Page(_int_arg(args, "page", 1, 1, MAX_LIST_PAGE), _int_arg(args, "limit", 10, 1, LIST_TOOL_LIMIT))
 
 
 _LIST_PROPS = {
-    "limit": {"type": "integer", "description": f"한 번에 가져올 건수 (1~{LIST_TOOL_LIMIT}, 기본 10)"},
-    "page": {"type": "integer", "description": f"페이지 번호 (1~{MAX_LIST_PAGE}, 기본 1). has_more 가 true 일 때 다음 페이지를 조회"},
+    "limit": {"type": "integer", "description": f"건수 1~{LIST_TOOL_LIMIT} (기본 10)"},
+    "page": {"type": "integer", "description": "페이지 (기본 1)"},
 }
 
 
@@ -189,19 +204,10 @@ def build_tools(
             notes = nav_notes.setdefault(name, [])
             if spec.description not in notes:
                 notes.append(spec.description)
-    nav_props: dict[str, dict] = {
-        name: {"type": nav_types[name],
-               "description": " / ".join(notes) + " (페이지별 허용값은 시스템 안내의 페이지 목록 참고)"}
-        for name, notes in nav_notes.items()
-    }
+    nav_props: dict[str, dict] = {name: {"type": nav_types[name]} for name in nav_notes}  # 설명·허용값은 시스템 프롬프트의 페이지 목록
     # period 는 두 가지 뜻이 있다: 상대 기간(today, last_month ...)은 서버가 start_date/end_date 로 바꿔 주고,
     # 통계 페이지의 집계 단위(day/week/month/year)는 그대로 페이지 파라미터로 넘긴다. 두 값 집합은 겹치지 않는다.
-    nav_props["period"] = {
-        "type": "string",
-        "enum": [*PERIODS, *(v for v, _ in STATS_PERIOD_OPTIONS)],
-        "description": _PERIOD_PROP["description"]
-        + " / 통계 페이지의 집계 단위: " + " / ".join(f"{v}={label}" for v, label in STATS_PERIOD_OPTIONS),
-    }
+    nav_props["period"] = {"type": "string", "enum": [*PERIODS, *(v for v, _ in STATS_PERIOD_OPTIONS)]}
 
     def navigate(args: dict) -> dict:
         page = get_page(args.get("endpoint"))
@@ -223,20 +229,18 @@ def build_tools(
         return {
             "ok": True,
             "page": page.label,
-            "note": "사용자 화면에 이동 버튼이 표시됩니다. 어떤 조건으로 열리는지 한 문장으로 안내하세요.",
+            "reply": _navigate_reply(page, params),  # 서버가 만든 안내 문장 (service.py 가 이동만 요청된 경우 그대로 사용)
             "link": {"label": f"{page.label} 페이지로 이동", "url": url},
         }
 
     navigate_tool = Tool(
         name="navigate",
-        description="사용자를 시스템의 특정 페이지로 안내한다. '~보여줘', '~어디서 해?', '~화면 열어줘' 같은 요청에 사용한다.",
+        description="요청한 화면(페이지)을 열 수 있는 버튼으로 안내한다. 조건은 params 로 미리 채운다.",
         parameters={
             "type": "object",
             "properties": {
-                "endpoint": {"type": "string", "enum": [p.endpoint for p in routable_pages()],
-                             "description": "이동할 페이지의 endpoint"},
-                "params": {"type": "object", "properties": nav_props,
-                           "description": "페이지를 열 때 미리 채울 검색 조건 (필요할 때만)"},
+                "endpoint": {"type": "string", "enum": [p.endpoint for p in routable_pages()]},
+                "params": {"type": "object", "properties": nav_props},
             },
             "required": ["endpoint"],
         },
@@ -299,14 +303,9 @@ def build_tools(
         return flt
 
     def list_args_schema(options, with_order_type: bool = False) -> dict:
-        props = {
-            **_DATE_PROPS,
-            "status": {"type": "string", "enum": [v for v, _ in options],
-                       "description": "처리 상태. " + " / ".join(f"{v}={label}" for v, label in options)},
-        }
+        props = {**_DATE_PROPS, "status": {"type": "string", "enum": [v for v, _ in options]}}
         if with_order_type:
-            props["order_type"] = {"type": "string", "enum": [v for v, _ in ORDER_TYPE_OPTIONS],
-                                   "description": "주문 유형. " + " / ".join(f"{v}={label}" for v, label in ORDER_TYPE_OPTIONS)}
+            props["order_type"] = {"type": "string", "enum": [v for v, _ in ORDER_TYPE_OPTIONS]}
         return {"type": "object", "properties": {**props, **_LIST_PROPS}}
 
     if orders is not None:
@@ -328,11 +327,10 @@ def build_tools(
 
         extra += [
             Tool("order_list",
-                 f"주문 내역 목록(주문 번호·유형·상태·금액·일시)을 조회한다. 기간·상태·주문 유형(매장/배달)은 선택. 최대 {LIST_TOOL_LIMIT}건씩 "
-                 "최신순으로 돌려주며 has_more 가 true 면 더 있다. 건수·합계는 이 도구가 아니라 sales_summary 등으로 구한다.",
+                 "주문 내역 목록(번호·유형·상태·금액·일시), 최신순. 건수·합계는 sales_summary 등으로 구한다.",
                  list_args_schema(ORDER_STATUS_OPTIONS, with_order_type=True), order_list),
-            Tool("order_detail", "주문 번호 하나의 상세(주문 정보와 메뉴별 수량·단가·소계)를 조회한다.",
-                 {"type": "object", "properties": {"order_id": {"type": "integer", "description": "주문 번호"}},
+            Tool("order_detail", "주문 1건의 상세(메뉴별 수량·단가)",
+                 {"type": "object", "properties": {"order_id": {"type": "integer"}},
                   "required": ["order_id"]}, order_detail),
         ]
 
@@ -354,11 +352,10 @@ def build_tools(
 
         extra += [
             Tool("purchase_order_list",
-                 f"식자재 발주 내역 목록(발주 번호·담당 직원·상태·금액·처리일시)을 조회한다. 기간·상태는 선택. 최대 {LIST_TOOL_LIMIT}건씩 "
-                 "최신순. 발주 비용 합계는 purchase_summary 로 구한다.",
+                 "식자재 발주 내역 목록, 최신순. 비용 합계는 purchase_summary 로 구한다.",
                  list_args_schema(PURCHASE_STATUS_OPTIONS), purchase_order_list),
-            Tool("purchase_order_detail", "발주 번호 하나의 상세(발주 정보와 식자재별 수량·단가·소계)를 조회한다.",
-                 {"type": "object", "properties": {"purchase_order_id": {"type": "integer", "description": "발주 번호"}},
+            Tool("purchase_order_detail", "발주 1건의 상세(식자재별 수량·단가)",
+                 {"type": "object", "properties": {"purchase_order_id": {"type": "integer"}},
                   "required": ["purchase_order_id"]}, purchase_order_detail),
         ]
 
@@ -376,19 +373,16 @@ def build_tools(
             recipe = menus.find_recipe(menu_id)
             # 만들 수 있는 최대 인분 수는 LLM 이 아니라 서버가 계산한다 (레시피가 없으면 계산하지 않음)
             servings = min((r["stock_quantity"] // r["required_quantity"] for r in recipe), default=None)
-            return {"menu": menu, "recipe": recipe, "max_servings_by_stock": servings,
-                    "note": "max_servings_by_stock 은 현재 재고로 만들 수 있는 최대 인분 수 (재료 중 가장 모자란 것 기준)"}
+            return {"menu": menu, "recipe": recipe, "max_servings_by_stock": servings}
 
         extra += [
             Tool("menu_search",
-                 f"메뉴 목록(번호·이름·카테고리·가격)을 이름 또는 카테고리로 검색한다. keyword 가 비면 전체. 최대 {LIST_TOOL_LIMIT}건씩.",
-                 {"type": "object", "properties": {
-                     "keyword": {"type": "string", "description": "메뉴 이름 또는 카테고리(일부 가능)"}, **_LIST_PROPS}},
+                 "메뉴 목록(번호·이름·카테고리·가격) 검색. keyword 가 비면 전체.",
+                 {"type": "object", "properties": {"keyword": {"type": "string"}, **_LIST_PROPS}},
                  menu_search),
             Tool("menu_recipe",
-                 "메뉴 하나의 레시피(1인분 필요 식자재·수량·현재 재고)와 현재 재고로 만들 수 있는 최대 인분 수를 조회한다. "
-                 "메뉴 번호를 모르면 menu_search 를 먼저 호출한다.",
-                 {"type": "object", "properties": {"menu_id": {"type": "integer", "description": "메뉴 번호"}},
+                 "메뉴 1개의 레시피(필요 식자재·수량·재고)와 만들 수 있는 최대 인분. 번호를 모르면 menu_search 먼저.",
+                 {"type": "object", "properties": {"menu_id": {"type": "integer"}},
                   "required": ["menu_id"]}, menu_recipe),
         ]
 
@@ -397,11 +391,10 @@ def build_tools(
             result = employees.find_page(_list_page(args))
             # 월급은 챗봇에 노출하지 않는다 (필요한 사람은 직원 페이지에서 확인) — 최소 정보 원칙
             rows = [{"employee_id": r["employee_id"], "name": r["name"], "role": r["role"]} for r in result.items]
-            return {"count": len(rows), "has_more": result.has_next, "employees": rows,
-                    "note": "급여 정보는 챗봇으로 제공하지 않습니다. 필요하면 직원 페이지로 안내하세요."}
+            return {"count": len(rows), "has_more": result.has_next, "employees": rows}
 
         extra.append(Tool(
-            "employee_list", f"직원 목록(번호·성명·직급)을 조회한다. 최대 {LIST_TOOL_LIMIT}건씩. 급여는 제공하지 않는다.",
+            "employee_list", "직원 목록(번호·성명·직급). 급여는 제공하지 않는다.",
             {"type": "object", "properties": _LIST_PROPS}, employee_list))
 
     if stats is not None:
@@ -444,45 +437,41 @@ def build_tools(
 
         extra += [
             Tool("sales_trend",
-                 "통계 페이지의 기간별 추이: 일별/주별/월별/연별 판매 수량과 매출을 오래된 날짜순으로 구한다. "
-                 "메뉴 카테고리 하나로 좁힐 수 있다. 일별은 최대 92일, 주별은 최대 366일.",
+                 "기간별 판매 수량·매출 추이(오래된 순). 일별 최대 92일, 주별 최대 366일.",
                  {"type": "object", "properties": {
                      **_DATE_PROPS,
-                     "unit": {"type": "string", "enum": list(TREND_MAX_DAYS), "description": "집계 단위: day/week/month/year (기본 day)"},
-                     "category": {"type": "string", "description": "특정 메뉴 카테고리만 (예: 메인, 사이드, 음료)"}}},
+                     "unit": {"type": "string", "enum": list(TREND_MAX_DAYS), "description": "기본 day"},
+                     "category": {"type": "string", "description": "메뉴 카테고리"}}},
                  sales_trend),
-            Tool("sales_by_menu", "통계 페이지의 메뉴별 판매 수량·매출을 기간 내 판매 수량 많은 순으로 구한다. 카테고리로 좁힐 수 있다.",
+            Tool("sales_by_menu", "메뉴별 판매 수량·매출(수량 많은 순). 카테고리로 좁힐 수 있다.",
                  {"type": "object", "properties": {
                      **_DATE_PROPS,
-                     "category": {"type": "string", "description": "특정 메뉴 카테고리만 (예: 메인, 사이드, 음료)"},
-                     "limit": {"type": "integer", "description": f"상위 몇 개 (1~{LIST_TOOL_LIMIT}, 기본 10)"}}},
+                     "category": {"type": "string", "description": "메뉴 카테고리"},
+                     "limit": {"type": "integer", "description": "기본 10"}}},
                  sales_by_menu),
         ]
 
     return ToolRegistry([
         navigate_tool,
         Tool("sales_summary",
-             "기간의 매출 합계, 주문 건수, 평균 주문 금액을 구한다. (매출 = 환불 제외)",
+             "기간의 매출 합계·주문 건수·평균 금액 (환불 제외)",
              date_schema, sales_summary),
         Tool("order_status_counts",
-             "기간의 주문 상태별 건수·금액과 환불 비율을 구한다.",
+             "기간의 주문 상태별 건수·금액과 환불 비율",
              date_schema, order_status_counts),
         Tool("top_menus",
-             "기간 동안 가장 많이 팔린 메뉴 순위를 구한다. 수량 기준 또는 매출 기준.",
+             "기간의 잘 팔린 메뉴 순위",
              {"type": "object", "properties": {
                  **_DATE_PROPS,
-                 "limit": {"type": "integer", "description": "상위 몇 개 (1~10, 기본 5)"},
-                 "by": {"type": "string", "enum": ["quantity", "revenue"],
-                        "description": "정렬 기준: quantity=판매 수량, revenue=매출 (기본 quantity)"},
+                 "limit": {"type": "integer", "description": "1~10 (기본 5)"},
+                 "by": {"type": "string", "enum": ["quantity", "revenue"], "description": "기본 quantity"},
              }}, top_menus),
         Tool("purchase_summary",
-             "기간의 식자재 발주 건수와 발주 비용 합계를 구한다. (환불 제외)",
+             "기간의 발주 건수·발주 비용 합계 (환불 제외)",
              date_schema, purchase_summary),
         Tool("ingredient_stock",
-             f"식자재의 현재 재고 수량을 이름으로 조회한다. keyword 가 비면 전체 목록. 최대 {STOCK_TOOL_LIMIT}건까지만 "
-             "돌려주며 has_more 가 true 면 더 있다는 뜻이므로 검색어를 좁히거나 재고 페이지로 안내한다.",
-             {"type": "object", "properties": {
-                 "keyword": {"type": "string", "description": "식자재 이름(일부 가능)"}}},
+             f"식자재 현재 재고를 이름으로 조회 (keyword 가 비면 전체, 최대 {STOCK_TOOL_LIMIT}건)",
+             {"type": "object", "properties": {"keyword": {"type": "string"}}},
              ingredient_stock),
         *extra,
     ])

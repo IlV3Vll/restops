@@ -12,7 +12,8 @@ service = build_default_service()
 limiter = RateLimiter(limit=20, window_seconds=60)  # IP 당 분당 20회
 
 MAX_MESSAGE_CHARS = 500
-MAX_HISTORY_ITEMS = 6
+MAX_HISTORY_ITEMS = 4      # 이전 대화는 매 호출마다 토큰으로 계산되므로 최근 2턴만 보낸다
+MAX_HISTORY_CHARS = 300     # 이전 대화 한 건당 글자 수 상한
 
 
 def _clean_history(raw) -> list[dict]:
@@ -25,7 +26,7 @@ def _clean_history(raw) -> list[dict]:
                 and item.get('role') in ('user', 'assistant')
                 and isinstance(item.get('content'), str)
                 and item['content'].strip()):
-            cleaned.append({'role': item['role'], 'content': item['content'][:MAX_MESSAGE_CHARS * 2]})
+            cleaned.append({'role': item['role'], 'content': item['content'][:MAX_HISTORY_CHARS]})
     return cleaned
 
 

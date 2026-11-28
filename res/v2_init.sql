@@ -169,7 +169,7 @@ CREATE TABLE orders (
     CONSTRAINT chk_hall_order_status
         CHECK (
             order_type <> 'HALL'
-            OR status = 'PAID'
+            OR status IN ('PAID', 'REFUNDED')
         ),
 
     CONSTRAINT chk_order_amount

@@ -22,9 +22,18 @@ class OrderRepository(BaseRepository):
                 ordered_at
             FROM orders
             WHERE
-                (%(start_date)s::date IS NULL OR ordered_at >= %(start_date)s::date)
-                AND (%(end_date)s::date IS NULL OR ordered_at < (%(end_date)s::date + INTERVAL '1 day'))
-                AND (%(status)s::order_status IS NULL OR status = %(status)s::order_status)
+                (%(start_date)s::date IS NULL
+                    OR ordered_at >= %(start_date)s::date)
+
+                AND (%(end_date)s::date IS NULL
+                    OR ordered_at < (%(end_date)s::date + INTERVAL '1 day'))
+
+                AND (%(status)s::order_status IS NULL
+                    OR status = %(status)s::order_status)
+
+                AND (%(order_type)s::varchar IS NULL
+                    OR order_type = %(order_type)s)
+
             ORDER BY order_id DESC
             """,
             asdict(flt),

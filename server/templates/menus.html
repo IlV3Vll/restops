@@ -78,9 +78,10 @@
             {{ pagination(pager, 'menus.list_menus', {'q': search_query or none}) }}
         </div>
 
-        <!-- 메뉴 추가: 평소에는 접어 두고, 등록에 실패했을 때는 입력값을 채운 채 펼친다 -->
-        <details class="content-card menu-create" id="menu-create" {{ 'open' if form else '' }}>
-            <summary><h2>메뉴 추가</h2></summary>
+        <!-- 메뉴 추가: 발주 등록과 같이 항상 펼쳐 둔다. 등록에 실패하면 입력값을 채운 채 다시 그린다 -->
+        <div class="content-card menu-create" id="menu-create">
+            <h2>메뉴 추가</h2>
+            <hr>
             <form method="POST" action="{{ url_for('menus.create_menu') }}">
                 <div class="form-group">
                     <label for="menu-name">메뉴명</label>
@@ -106,7 +107,7 @@
                     <button type="submit" class="btn btn-primary">메뉴 등록</button>
                 </div>
             </form>
-        </details>
+        </div>
     </div>
 
     <!-- 오른쪽: 선택한 메뉴의 레시피 -->
@@ -138,19 +139,16 @@
             </tbody>
         </table>
 
-        {# 삭제는 HTML 만으로 확인 단계를 둔다: 펼치면 경고와 '삭제 확인' 버튼, 접으면 취소 #}
-        <details class="danger-zone">
-            <summary>이 메뉴 삭제…</summary>
-            <p>
-                <strong>{{ selected_menu.name }}</strong> 메뉴와 레시피 {{ recipe | length }}건이 삭제되며 되돌릴 수 없습니다.
-                주문 내역에서 사용된 메뉴는 삭제할 수 없습니다.
-            </p>
-            <form method="POST" action="{{ url_for('menus.delete_menu', menu_id=selected_menu.menu_id) }}">
+        {# 삭제: 버튼을 누르면 공통 확인창(confirm.js)이 뜬다. 확인창은 JS 로 동작하므로 JS 가 켜졌을 때만 버튼을 보여 준다 #}
+        <div class="danger-zone" data-js-only hidden>
+            <form method="POST" action="{{ url_for('menus.delete_menu', menu_id=selected_menu.menu_id) }}"
+                  data-confirm="'{{ selected_menu.name }}' 메뉴와 레시피 {{ recipe | length }}건이 삭제되며 되돌릴 수 없습니다. 주문 내역에서 사용된 메뉴는 삭제되지 않습니다."
+                  data-confirm-title="메뉴 삭제" data-confirm-ok="삭제" data-confirm-danger>
                 <input type="hidden" name="q" value="{{ search_query }}">
                 <input type="hidden" name="page" value="{{ pager.page.number if pager else 1 }}">
-                <button type="submit" class="btn btn-danger">삭제 확인</button>
+                <button type="submit" class="btn btn-danger">이 메뉴 삭제</button>
             </form>
-        </details>
+        </div>
         {% else %}
         <div class="detail-empty">
             <p>선택된 메뉴가 없습니다.</p>

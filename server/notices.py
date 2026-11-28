@@ -1,12 +1,16 @@
-"""PRG(POST → redirect → GET) 이후 화면 상단에 한 번 보여 줄 안내 문구.
+"""처리 결과 안내 문구 (Flask flash). POST 처리 후 redirect 한 화면 상단에 한 번만 보여 준다.
 
-주소에는 문구 자체가 아니라 코드(?notice=menu_created)만 실리고, 문구는 여기서만 정한다.
-그래서 주소를 조작해도 임의의 문장을 화면에 띄울 수 없다.
+문구는 코드(menu_created 등)로 여기서만 정한다. 라우트는 notify('menu_created') 만 호출하고,
+base.html 이 get_flashed_messages 로 모든 화면에 같은 모양(alert-success / alert-warning / alert-error)으로 표시한다.
+(예전에는 주소에 ?notice=코드 를 실었는데, 새로고침하면 같은 안내가 다시 떠서 flash 로 바꿨다)
 """
 from __future__ import annotations
 
+from flask import flash
+
 NOTICES: dict[str, tuple[str, str]] = {
     # 코드: (종류 success | warning | error, 문구)
+    "po_created": ("success", "발주를 등록했습니다."),
     "menu_created": ("success", "메뉴를 등록했습니다."),
     "menu_deleted": ("success", "메뉴를 삭제했습니다."),
     "menu_not_found": ("warning", "이미 삭제되었거나 존재하지 않는 메뉴입니다."),
@@ -19,7 +23,7 @@ NOTICES: dict[str, tuple[str, str]] = {
 }
 
 
-def lookup(code: str | None) -> dict | None:
-    """알려진 코드면 {'level','message'}, 아니면 None."""
-    entry = NOTICES.get(code or "")
-    return {"level": entry[0], "message": entry[1]} if entry else None
+def notify(code: str) -> None:
+    """등록된 코드의 안내를 다음 화면에 한 번 띄운다. 모르는 코드는 개발 실수이므로 바로 알린다."""
+    level, message = NOTICES[code]
+    flash(message, level)

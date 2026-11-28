@@ -1,0 +1,11 @@
+{# 공통 확인창. data-confirm 이 달린 <form> 이 제출될 때 static/js/confirm.js 가 이 창을 띄운다 #}
+<dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+        <h3 id="confirm-title">확인</h3>
+        <p id="confirm-message"></p>
+        <div class="confirm-actions">
+            <button type="submit" value="cancel" class="btn">취소</button>
+            <button type="submit" value="ok" class="btn btn-primary" id="confirm-ok" autofocus>확인</button>
+        </div>
+    </form>
+</dialog>

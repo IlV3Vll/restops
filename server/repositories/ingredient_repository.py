@@ -22,6 +22,7 @@ class IngredientRepository(BaseRepository):
             SELECT
                 ingredient_id,
                 name,
+                category,
                 stock_quantity,
                 unit
             FROM ingredients
@@ -30,6 +31,18 @@ class IngredientRepository(BaseRepository):
             """,
             {"pattern": pattern},
             page,
+        )
+
+    def adjust_options(self, limit: int = 500) -> list[dict]:
+        """재고 수정 화면용: 카테고리·이름순 전체 식자재 (id, 이름, 카테고리, 단위, 현재 수량)."""
+        return self._fetch_all(
+            """
+            SELECT ingredient_id, name, category, unit, stock_quantity
+            FROM ingredients
+            ORDER BY category, name, ingredient_id
+            LIMIT %s
+            """,
+            (limit,),
         )
 
     def options(self, limit: int = 500) -> list[dict]:

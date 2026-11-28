@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}식당 운영 시스템{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
     {% include "components/header.html" %}
@@ -17,11 +18,10 @@
         </aside>
 
         <main>
-            {# 모든 페이지 공통: 라우트가 error_message 를 넘기면 상단에 표시 #}
-            {# PRG 이후 안내(성공/경고): notices.py 의 코드만 표시 #}
-            {% if notice %}
-            <div class="alert alert-{{ notice.level }}" role="status">{{ notice.message }}</div>
-            {% endif %}
+            {# 모든 페이지 공통 안내. 처리 결과(성공/경고/오류)는 notices.notify() → flash, 입력 오류는 error_message #}
+            {% for level, message in get_flashed_messages(with_categories=true) %}
+            <div class="alert alert-{{ level }}" role="status">{{ message }}</div>
+            {% endfor %}
             {% if error_message %}
             <div class="alert alert-error">{{ error_message }}</div>
             {% endif %}
@@ -30,7 +30,9 @@
         </main>
     </div>
 
+    {% include "components/confirm_dialog.html" %}
     {% include "components/chat_widget.html" %}
+    <script src="{{ url_for('static', filename='js/confirm.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
     {% block scripts %}{% endblock %}
 </body>

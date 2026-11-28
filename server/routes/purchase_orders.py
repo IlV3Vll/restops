@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, redirect, request, url_for
 
+from notices import notify
 from repositories import OrderFilter, Page, PurchaseItem, PurchaseOrderRepository
 from statuses import PURCHASE_STATUS_OPTIONS, status_values
 from ._common import render_query_page
@@ -58,6 +59,7 @@ def create_order():
         logger.exception("발주 등록 실패")
         return _render_list("발주 등록 중 오류가 발생했습니다."), 500
 
+    notify('po_created')
     return redirect(url_for('purchase_orders.list_orders'))
 
 

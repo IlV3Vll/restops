@@ -2,6 +2,7 @@ import logging
 
 from flask import Blueprint, redirect, request, url_for
 
+from notices import notify
 from repositories import IngredientRepository, MenuDraft, MenuInUseError, MenuRepository, Page
 from ._common import render_query_page
 
@@ -60,7 +61,8 @@ def create_menu():
         return _render_list("메뉴 등록 중 오류가 발생했습니다.", form=_form_values(form)), 500
 
     # 새 메뉴를 바로 선택해 레시피까지 보여 준다 (새로고침해도 중복 등록되지 않도록 PRG)
-    return redirect(url_for('menus.list_menus', selected_menu_ID=menu_id, notice='menu_created'))
+    notify('menu_created')
+    return redirect(url_for('menus.list_menus', selected_menu_ID=menu_id))
 
 
 @bp.route('/<int:menu_id>/delete', methods=['POST'])
@@ -73,12 +75,14 @@ def delete_menu(menu_id: int):
     try:
         deleted = repo.delete(menu_id)
     except MenuInUseError:
-        return redirect(url_for('menus.list_menus', selected_menu_ID=menu_id, notice='menu_in_use', **keep))
+        notify('menu_in_use')
+        return redirect(url_for('menus.list_menus', selected_menu_ID=menu_id, **keep))
     except Exception:
         logger.exception("메뉴 삭제 실패: %s", menu_id)
         return _render_list("메뉴 삭제 중 오류가 발생했습니다."), 500
 
-    return redirect(url_for('menus.list_menus', notice='menu_deleted' if deleted else 'menu_not_found', **keep))
+    notify('menu_deleted' if deleted else 'menu_not_found')
+    return redirect(url_for('menus.list_menus', **keep))
 
 
 def _form_values(form) -> dict:

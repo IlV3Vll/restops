@@ -8,6 +8,50 @@
 {% endblock %}
 
 {% block content %}
+{# 재고 수정: 카테고리 → 품목 선택 → 수량 입력(직접/±1/±10) → 공통 확인창 → 처리 후 상단 안내(flash).
+   확인창은 JS 로 동작하므로 JS 가 켜졌을 때만 보여 준다 (data-js-only) #}
+{% set categories = adjust_options | map(attribute='category') | unique | list %}
+<div class="content-card stock-adjust" id="stock-adjust" data-js-only hidden>
+    <h2>재고 수정</h2>
+    <hr>
+    <form method="POST" id="stock-adjust-form" action="{{ url_for('stock.adjust_stock') }}"
+          data-confirm="" data-confirm-title="재고 수정" data-confirm-ok="변경" data-max="{{ max_stock }}">
+        <div class="form-group">
+            <label for="stock-category">카테고리</label>
+            <select id="stock-category">
+                <option value="">전체</option>
+                {% for category in categories %}
+                <option value="{{ category }}">{{ category }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="stock-item">품목</label>
+            <select id="stock-item" name="ingredient_id" required>
+                <option value="">품목 선택</option>
+                {% for opt in adjust_options %}
+                <option value="{{ opt.ingredient_id }}" data-category="{{ opt.category }}" data-name="{{ opt.name }}"
+                        data-unit="{{ opt.unit }}" data-current="{{ opt.stock_quantity }}">{{ opt.name }} ({{ opt.stock_quantity }}{{ opt.unit }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group stock-qty">
+            <span>현재 수량: <strong id="stock-current">-</strong></span>
+            <button type="button" class="btn btn-sm" data-delta="-10" aria-label="10 줄이기">−10</button>
+            <button type="button" class="btn btn-sm" data-delta="-1" aria-label="1 줄이기">−1</button>
+            <input type="number" id="stock-new" name="new_quantity" class="stock-input" min="0" max="{{ max_stock }}" step="1"
+                   aria-label="변경할 수량" disabled required>
+            <button type="button" class="btn btn-sm" data-delta="1" aria-label="1 늘리기">+1</button>
+            <button type="button" class="btn btn-sm" data-delta="10" aria-label="10 늘리기">+10</button>
+            <button type="submit" class="btn btn-primary" id="stock-apply" disabled>변경</button>
+        </div>
+
+        <input type="hidden" name="expected_quantity" id="stock-expected" value="">
+        <input type="hidden" name="q" value="{{ search_query }}">
+        <input type="hidden" name="page" value="{{ pager.page.number if pager else 1 }}">
+    </form>
+</div>
+
 <div class="content-card" id="ingredients-list">
     <div class="stock-header">
         <h2>재고 조회</h2>
@@ -33,43 +77,25 @@
             <tr>
                 <th>재고 ID</th>
                 <th>재고명</th>
+                <th>카테고리</th>
                 <th>재고 수량(단위)</th>
-                <th class="stock-adjust-col">수량 조정</th>
+                <th data-js-only hidden>수정</th>
             </tr>
         </thead>
         <tbody>
             {% for ingredient in ingredients %}
-            <tr id="ingredient-{{ ingredient.ingredient_id }}" data-stock-row
-                data-name="{{ ingredient.name }}" data-unit="{{ ingredient.unit }}"
-                data-current="{{ ingredient.stock_quantity }}" data-max="{{ max_stock }}">
+            <tr>
                 <td>#{{ ingredient.ingredient_id }}</td>
                 <td>{{ ingredient.name }}</td>
+                <td>{{ ingredient.category }}</td>
                 <td>{{ ingredient.stock_quantity }}{{ ingredient.unit }}</td>
-                {# 수량 조정은 확인 단계가 JS 로 동작하므로 JS 가 켜졌을 때만 보인다 (CSS: .stock-js) #}
-                <td class="stock-adjust-col">
-                    <div class="stock-controls">
-                        <button type="button" class="btn btn-sm" data-delta="-10" aria-label="10 줄이기">−10</button>
-                        <button type="button" class="btn btn-sm" data-delta="-1" aria-label="1 줄이기">−1</button>
-                        <input type="number" class="stock-input" min="0" max="{{ max_stock }}" step="1"
-                               value="{{ ingredient.stock_quantity }}" aria-label="{{ ingredient.name }} 변경할 수량">
-                        <button type="button" class="btn btn-sm" data-delta="1" aria-label="1 늘리기">+1</button>
-                        <button type="button" class="btn btn-sm" data-delta="10" aria-label="10 늘리기">+10</button>
-                        <button type="button" class="btn btn-primary btn-sm" data-apply disabled>변경</button>
-                    </div>
-                    <form method="POST" class="stock-confirm" hidden
-                          action="{{ url_for('stock.adjust_stock', ingredient_id=ingredient.ingredient_id) }}">
-                        <input type="hidden" name="expected_quantity" value="{{ ingredient.stock_quantity }}">
-                        <input type="hidden" name="new_quantity" value="">
-                        <input type="hidden" name="q" value="{{ search_query }}">
-                        <input type="hidden" name="page" value="{{ pager.page.number if pager else 1 }}">
-                        <span class="stock-confirm-text" role="alert"></span>
-                        <button type="submit" class="btn btn-primary btn-sm">확인</button>
-                        <button type="button" class="btn btn-sm" data-cancel>취소</button>
-                    </form>
+                <td data-js-only hidden>
+                    <button type="button" class="btn btn-sm" data-edit="{{ ingredient.ingredient_id }}"
+                            aria-label="{{ ingredient.name }} 재고 수정">수정</button>
                 </td>
             </tr>
             {% else %}
-            {{ empty_row(4, '등록된 재고 사항이 없습니다.') }}
+            {{ empty_row(5, '등록된 재고 사항이 없습니다.') }}
             {% endfor %}
         </tbody>
     </table>

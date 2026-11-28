@@ -1,6 +1,6 @@
 
 {% extends "base.html" %}
-{% from "components/macros.html" import card, empty_row %}
+{% from "components/macros.html" import card, empty_row, option_list %}
 
 {% block title %}통계 조회{% endblock %}
 
@@ -34,18 +34,14 @@
         <div class="filter-group">
             <label>집계 단위</label>
             <select name="period">
-                <option value="day" {% if period == 'day' %}selected{% endif %}>일별</option>
-                <option value="week" {% if period == 'week' %}selected{% endif %}>주별</option>
-                <option value="month" {% if period == 'month' %}selected{% endif %}>월별</option>
-                <option value="year" {% if period == 'year' %}selected{% endif %}>연별</option>
+                {{ option_list(period_options, period) }}
             </select>
         </div>
 
         <div class="filter-group">
             <label>날짜 정렬</label>
             <select name="sort_order">
-                <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>최신순</option>
-                <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>오래된 순</option>
+                {{ option_list(sort_options, sort_order) }}
             </select>
         </div>
     </div>

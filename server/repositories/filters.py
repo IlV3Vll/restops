@@ -6,6 +6,14 @@ from datetime import date, timedelta
 
 MAX_RANGE_DAYS = 366 * 3
 
+# 통계 화면의 집계 단위·날짜 정렬 선택지 (화면 · 검증 · 챗봇 페이지 안내가 함께 쓰는 단일 출처)
+STATS_PERIOD_OPTIONS: tuple[tuple[str, str], ...] = (
+    ("day", "일별"), ("week", "주별"), ("month", "월별"), ("year", "연별"),
+)
+SORT_ORDER_OPTIONS: tuple[tuple[str, str], ...] = (("desc", "최신순"), ("asc", "오래된 순"))
+MAX_STATS_CATEGORIES = 50    # 통계에서 한 번에 고를 수 있는 카테고리 수 상한
+MAX_CATEGORY_LENGTH = 100    # menus.category VARCHAR(100)
+
 # 상대 기간 이름 → 설명 (챗봇 도구 스키마와 프롬프트에 그대로 쓰인다)
 PERIODS: dict[str, str] = {
     "today": "오늘",
@@ -142,3 +150,50 @@ class OrderFilter:
 
             if self.order_type not in allowed_order_types:
                 raise ValueError("올바르지 않은 주문 유형입니다.")
+
+
+@dataclass(frozen=True)
+class StatsFilter:
+    """통계 화면의 검색 조건. 날짜를 모두 비우면 전체 기간이다.
+
+    주문·발주 화면의 OrderFilter 와 같은 방식으로 쓴다: from_args 로 읽고(검증 X) validate 로 검증한다.
+    StatisticsRepository 도 조회 직전에 validate 를 호출하므로, 어느 경로로 들어와도 규칙이 같다.
+    """
+
+    start_date: str | None = None
+    end_date: str | None = None
+    period: str = "month"
+    sort_order: str = "desc"
+    categories: tuple[str, ...] = ()  # 메뉴 카테고리 (비어 있으면 전체)
+
+    @classmethod
+    def from_args(cls, args: Mapping[str, str]) -> StatsFilter:
+        """쿼리스트링에서 조건을 읽는다. (검증은 validate 에서)"""
+        getlist = getattr(args, "getlist", None)  # werkzeug MultiDict 면 category 를 여러 개 받는다
+        raw = getlist("category") if getlist else [args.get("category")]
+        return cls(
+            start_date=(args.get("start_date") or "").strip() or None,
+            end_date=(args.get("end_date") or "").strip() or None,
+            period=(args.get("period") or "month").strip(),
+            sort_order=(args.get("sort_order") or "desc").strip(),
+            categories=tuple(v.strip() for v in raw if v and v.strip()),
+        )
+
+    def validate(self) -> None:
+        """잘못된 조건이면 사용자에게 보여줄 메시지와 함께 ValueError 를 던진다."""
+        normalize_range(self.start_date, self.end_date)
+
+        if self.period not in dict(STATS_PERIOD_OPTIONS):
+            raise ValueError("집계 단위가 올바르지 않습니다. (일별·주별·월별·연별 중 선택)")
+        if self.sort_order not in dict(SORT_ORDER_OPTIONS):
+            raise ValueError("날짜 정렬이 올바르지 않습니다. (최신순·오래된 순 중 선택)")
+
+        if len(self.categories) > MAX_STATS_CATEGORIES:
+            raise ValueError(f"카테고리는 최대 {MAX_STATS_CATEGORIES}개까지 선택할 수 있습니다.")
+        if any(len(c) > MAX_CATEGORY_LENGTH or "\x00" in c for c in self.categories):
+            raise ValueError("카테고리 값이 올바르지 않습니다.")
+
+    @property
+    def sort_direction(self) -> str:
+        """SQL 의 ORDER BY 방향. 허용 목록의 값만 돌려주므로 f-string 으로 SQL 에 넣어도 안전하다."""
+        return "DESC" if self.sort_order == "desc" else "ASC"

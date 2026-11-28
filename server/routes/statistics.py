@@ -1,8 +1,7 @@
-from datetime import datetime
-
 from flask import Blueprint, request
 
-from repositories import StatisticsRepository
+from repositories import StatisticsRepository, StatsFilter
+from repositories.filters import SORT_ORDER_OPTIONS, STATS_PERIOD_OPTIONS
 from ._common import render_query_page
 
 bp = Blueprint("statistics", __name__, url_prefix="/statistics")
@@ -11,28 +10,15 @@ repo = StatisticsRepository()
 
 @bp.route("/", methods=["GET"])
 def dashboard():
-    start_date = request.args.get("start_date", "").strip()
-    end_date = request.args.get("end_date", "").strip()
-    period = request.args.get("period", "month")
-    sort_order = request.args.get("sort_order", "desc")
-
-    norm_period = period if period in ("day", "week", "month", "year") else "month"
-    norm_sort = sort_order if sort_order in ("asc", "desc") else "desc"
-
-    selected_categories = request.args.getlist("category")
+    flt = StatsFilter.from_args(request.args)
 
     queries = {"categories": repo.list_categories}
     error_message = None
     extra_defaults = {}
 
     try:
-        if start_date:
-            datetime.strptime(start_date, "%Y-%m-%d")
-        if end_date:
-            datetime.strptime(end_date, "%Y-%m-%d")
-        if start_date and end_date and start_date > end_date:
-            raise ValueError("시작일은 종료일보다 늦을 수 없습니다.")
-    except ValueError as e:
+        flt.validate()
+    except ValueError as e:  # 잘못된 조건 → 통계는 조회하지 않고 사유만 표시 (카테고리 체크박스 목록은 유지)
         error_message = str(e)
         extra_defaults = {
             "menu_statistics": [],
@@ -42,29 +28,25 @@ def dashboard():
             "total_cost": 0,
         }
     else:
-        base_filters = {
-            "start_date": start_date,
-            "end_date": end_date,
-            "selected_categories": selected_categories,
-            "period": norm_period,
-        }
         queries.update({
-            "menu_statistics": lambda: repo.menu_statistics(**base_filters),
-            "daily_menu_statistics": lambda: repo.daily_menu_statistics(**base_filters, sort_order=norm_sort),
-            "total_sales": lambda: repo.sales_summary(**base_filters)["total_sales"],
-            "total_order_count": lambda: repo.sales_summary(**base_filters)["total_order_count"],
-            "total_cost": lambda: repo.total_cost(start_date=start_date, end_date=end_date),
+            "menu_statistics": lambda: repo.menu_statistics(flt),
+            "daily_menu_statistics": lambda: repo.daily_menu_statistics(flt),
+            "total_sales": lambda: repo.sales_summary(flt)["total_sales"],
+            "total_order_count": lambda: repo.sales_summary(flt)["total_order_count"],
+            "total_cost": lambda: repo.total_cost(flt),
         })
 
     return render_query_page(
         "statistics.html",
         queries=queries,
         error_message=error_message,
-        start_date=start_date,
-        end_date=end_date,
-        selected_categories=selected_categories,
-        period=norm_period,
-        sort_order=norm_sort,
+        start_date=flt.start_date or "",
+        end_date=flt.end_date or "",
+        selected_categories=list(flt.categories),
+        period=flt.period,
+        sort_order=flt.sort_order,
+        period_options=STATS_PERIOD_OPTIONS,
+        sort_options=SORT_ORDER_OPTIONS,
         active_menu="statistics",
         **extra_defaults,
     )

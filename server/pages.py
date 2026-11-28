@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from flask import url_for
 
-from repositories.filters import normalize_range, parse_date
+from repositories.filters import SORT_ORDER_OPTIONS, STATS_PERIOD_OPTIONS, normalize_range, parse_date
 from statuses import ORDER_STATUS_OPTIONS, PURCHASE_STATUS_OPTIONS
 
 
@@ -114,20 +114,12 @@ PAGES: tuple[PageInfo, ...] = (
     ),
     PageInfo(
         "통계", "statistics.dashboard",
-        "기간·메뉴별 매출, 판매량, 발주 원가 요약과 일별·주별·월별 추이 및 메뉴 판매 순위를 조회한다",
+        "기간·메뉴 카테고리별 매출, 주문 건수, 발주액 요약과 메뉴별 판매 현황, 일별·주별·월별·연별 추이를 조회한다",
         {
             **_DATE_PARAMS,
-            "menu_id": ParamSpec("필터링할 메뉴 번호", "int"),
-            "period": ParamSpec(
-                "집계 기간 단위",
-                "enum",
-                (("day", "일별"), ("week", "주별"), ("month", "월별")),
-            ),
-            "sort_order": ParamSpec(
-                "기간 정렬 순서",
-                "enum",
-                (("asc", "오름차순"), ("desc", "내림차순")),
-            ),
+            "category": ParamSpec("필터링할 메뉴 카테고리 이름", "text"),
+            "period": ParamSpec("집계 기간 단위", "enum", STATS_PERIOD_OPTIONS),
+            "sort_order": ParamSpec("기간 정렬 순서", "enum", SORT_ORDER_OPTIONS),
         },
     ),
     PageInfo(

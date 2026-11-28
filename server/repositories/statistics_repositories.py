@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime
-
 from .base import BaseRepository
+from .filters import StatsFilter
 
 
 class StatisticsRepository(BaseRepository):
@@ -12,47 +11,21 @@ class StatisticsRepository(BaseRepository):
     statement_timeout_ms = 5000
 
     @staticmethod
-    def _validate_and_normalize(
-        start_date: str,
-        end_date: str,
-        period: str,
-        sort_order: str,
-    ) -> tuple[str, str]:
-        if start_date:
-            datetime.strptime(start_date, "%Y-%m-%d")
-        if end_date:
-            datetime.strptime(end_date, "%Y-%m-%d")
-        if start_date and end_date and start_date > end_date:
-            raise ValueError("시작일은 종료일보다 늦을 수 없습니다.")
-
-        norm_period = period if period in ("day", "week", "month", "year") else "day"
-        norm_sort = "ASC" if (sort_order if sort_order in ("asc", "desc") else "asc") == "asc" else "DESC"
-        return norm_period, norm_sort
-
-    @classmethod
-    def _build_sales_cte(
-        cls,
-        start_date: str,
-        end_date: str,
-        selected_categories: list[str],
-        period: str,
-        sort_order: str = "asc",
-    ) -> tuple[str, list, str]:
-        norm_period, sort_direction = cls._validate_and_normalize(
-            start_date, end_date, period, sort_order
-        )
+    def _build_sales_cte(flt: StatsFilter) -> tuple[str, list]:
+        """sales_base CTE 와 그 파라미터. 매출 통계 쿼리들이 이 CTE 를 공유한다."""
+        flt.validate()
 
         conditions = ["o.status IN ('PAID', 'IN_DELIVERY', 'COMPLETED')"]
         params: list = []
-        if start_date:
+        if flt.start_date:
             conditions.append("o.ordered_at >= %s::date")
-            params.append(start_date)
-        if end_date:
+            params.append(flt.start_date)
+        if flt.end_date:
             conditions.append("o.ordered_at < (%s::date + INTERVAL '1 day')")
-            params.append(end_date)
-        if selected_categories:
+            params.append(flt.end_date)
+        if flt.categories:
             conditions.append("m.category = ANY(%s)")
-            params.append(selected_categories)
+            params.append(list(flt.categories))
 
         cte = f"""
             WITH sales_base AS (
@@ -65,7 +38,7 @@ class StatisticsRepository(BaseRepository):
                 WHERE {' AND '.join(conditions)}
             )
         """
-        return cte, [norm_period] + params, sort_direction
+        return cte, [flt.period] + params
 
     def list_categories(self) -> list[str]:
         with self._cursor() as cur:
@@ -77,17 +50,8 @@ class StatisticsRepository(BaseRepository):
             """)
             return [row["category"] for row in cur.fetchall()]
 
-    def sales_summary(
-        self,
-        *,
-        start_date: str,
-        end_date: str,
-        selected_categories: list[str],
-        period: str,
-    ) -> dict:
-        cte, query_params, _ = self._build_sales_cte(
-            start_date, end_date, selected_categories, period
-        )
+    def sales_summary(self, flt: StatsFilter) -> dict:
+        cte, query_params = self._build_sales_cte(flt)
         with self._cursor() as cur:
             cur.execute(
                 cte + """
@@ -99,21 +63,21 @@ class StatisticsRepository(BaseRepository):
             )
             return cur.fetchone()
 
-    def total_cost(self, *, start_date: str, end_date: str) -> int:
-        self._validate_and_normalize(start_date, end_date, "day", "asc")
+    def total_cost(self, flt: StatsFilter) -> int:
+        flt.validate()  # 발주액은 카테고리와 무관하게 기간으로만 집계한다
 
         conditions = ["pol.status = 'COMPLETED'"]
         params: list[str] = []
 
-        if start_date:
+        if flt.start_date:
             conditions.append("pol.logged_at >= %s::date")
-            params.append(start_date)
+            params.append(flt.start_date)
 
-        if end_date:
+        if flt.end_date:
             conditions.append(
                 "pol.logged_at < (%s::date + INTERVAL '1 day')"
             )
-            params.append(end_date)
+            params.append(flt.end_date)
 
         with self._cursor() as cur:
             cur.execute(
@@ -137,17 +101,8 @@ class StatisticsRepository(BaseRepository):
             row = cur.fetchone()
             return row["total_cost"]
 
-    def menu_statistics(
-        self,
-        *,
-        start_date: str,
-        end_date: str,
-        selected_categories: list[str],
-        period: str,
-    ) -> list[dict]:
-        cte, query_params, _ = self._build_sales_cte(
-            start_date, end_date, selected_categories, period
-        )
+    def menu_statistics(self, flt: StatsFilter) -> list[dict]:
+        cte, query_params = self._build_sales_cte(flt)
         with self._cursor() as cur:
             cur.execute(
                 cte + """
@@ -160,42 +115,22 @@ class StatisticsRepository(BaseRepository):
             )
             return cur.fetchall()
 
-    def period_statistics(
-        self,
-        *,
-        start_date: str,
-        end_date: str,
-        selected_categories: list[str],
-        period: str,
-        sort_order: str,
-    ) -> list[dict]:
-        cte, query_params, sort_direction = self._build_sales_cte(
-            start_date, end_date, selected_categories, period, sort_order
-        )
+    def period_statistics(self, flt: StatsFilter) -> list[dict]:
+        cte, query_params = self._build_sales_cte(flt)
         with self._cursor() as cur:
             cur.execute(
                 cte + f"""
                 SELECT period_start, SUM(quantity) AS total_quantity,
                        SUM(sales_amount) AS total_sales
                 FROM sales_base GROUP BY period_start
-                ORDER BY period_start {sort_direction}
+                ORDER BY period_start {flt.sort_direction}
                 """,
                 query_params,
             )
             return cur.fetchall()
 
-    def daily_menu_statistics(
-        self,
-        *,
-        start_date: str,
-        end_date: str,
-        selected_categories: list[str],
-        period: str,
-        sort_order: str,
-    ) -> list[dict]:
-        cte, query_params, sort_direction = self._build_sales_cte(
-            start_date, end_date, selected_categories, period, sort_order
-        )
+    def daily_menu_statistics(self, flt: StatsFilter) -> list[dict]:
+        cte, query_params = self._build_sales_cte(flt)
         with self._cursor() as cur:
             cur.execute(
                 cte + f"""
@@ -204,7 +139,7 @@ class StatisticsRepository(BaseRepository):
                        SUM(sales_amount) AS total_sales
                 FROM sales_base
                 GROUP BY period_start, menu_id, menu_name
-                ORDER BY period_start {sort_direction}, total_quantity DESC
+                ORDER BY period_start {flt.sort_direction}, total_quantity DESC
                 """,
                 query_params,
             )

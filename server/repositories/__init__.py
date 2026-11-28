@@ -1,5 +1,5 @@
 from .employee_repository import EmployeeRepository
-from .filters import DateRange, OrderFilter
+from .filters import DateRange, OrderFilter, StatsFilter
 from .ingredient_repository import IngredientRepository
 from .menu_repository import MenuRepository
 from .order_repository import OrderRepository
@@ -20,5 +20,6 @@ __all__ = [
     "PurchaseItem",
     "PurchaseOrderRepository",
     "SalesReportRepository",
-    "StatisticsRepository"
+    "StatisticsRepository",
+    "StatsFilter",
 ]

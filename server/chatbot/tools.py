@@ -12,7 +12,7 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -30,7 +30,7 @@ from repositories import (
     StatisticsRepository,
     StatsFilter,
 )
-from repositories.filters import MAX_CATEGORY_LENGTH, PERIODS, STATS_PERIOD_OPTIONS
+from repositories.filters import ALL_PERIOD, MAX_CATEGORY_LENGTH, MAX_RANGE_DAYS, PERIODS, STATS_PERIOD_OPTIONS
 from statuses import ORDER_STATUS_OPTIONS, PURCHASE_STATUS_OPTIONS, status_values
 
 ORDER_TYPE_OPTIONS = (("HALL", "매장"), ("DELIVERY", "배달"))  # orders.order_type 의 허용값 (주문 화면 필터와 같음)
@@ -109,7 +109,7 @@ class ToolRegistry:
 
 # 토큰 절약: 모든 도구 정의가 매 호출마다 모델에 전달되므로 설명은 최소로 둔다.
 # period 값의 뜻은 시스템 프롬프트(service.py)에 한 번만 적는다.
-_PERIOD_PROP = {"type": "string", "enum": list(PERIODS)}
+_PERIOD_PROP = {"type": "string", "enum": [*PERIODS, ALL_PERIOD]}
 _DATE_PROPS = {
     "period": _PERIOD_PROP,
     "start_date": {"type": "string", "description": "YYYY-MM-DD (period 보다 우선)"},
@@ -192,6 +192,11 @@ def build_tools(
     purchase_status_labels = dict(PURCHASE_STATUS_OPTIONS)
 
     def period_of(args: dict) -> DateRange:
+        if args.get("period") == ALL_PERIOD and not (args.get("start_date") and args.get("end_date")):
+            # 전체 기간: 첫 주문일 ~ 오늘 (조회 상한보다 길면 최근 구간만). 결과의 period 로 실제 범위가 답에 드러난다.
+            today = today_fn()
+            first = reports.first_order_date() or today
+            return DateRange.parse(max(first, today - timedelta(days=MAX_RANGE_DAYS - 1)).isoformat(), today.isoformat())
         return DateRange.from_args(args, today_fn())
 
     # 1) 페이지 이동 ----------------------------------------------------
@@ -207,7 +212,7 @@ def build_tools(
     nav_props: dict[str, dict] = {name: {"type": nav_types[name]} for name in nav_notes}  # 설명·허용값은 시스템 프롬프트의 페이지 목록
     # period 는 두 가지 뜻이 있다: 상대 기간(today, last_month ...)은 서버가 start_date/end_date 로 바꿔 주고,
     # 통계 페이지의 집계 단위(day/week/month/year)는 그대로 페이지 파라미터로 넘긴다. 두 값 집합은 겹치지 않는다.
-    nav_props["period"] = {"type": "string", "enum": [*PERIODS, *(v for v, _ in STATS_PERIOD_OPTIONS)]}
+    nav_props["period"] = {"type": "string", "enum": [*PERIODS, ALL_PERIOD, *(v for v, _ in STATS_PERIOD_OPTIONS)]}
 
     def navigate(args: dict) -> dict:
         page = get_page(args.get("endpoint"))
@@ -219,10 +224,10 @@ def build_tools(
             raise ValueError("params 는 객체여야 합니다.")
         params = dict(params)
 
-        if params.get("period") in PERIODS:  # 상대 기간 → 날짜 범위 (집계 단위 값은 건드리지 않는다)
+        if params.get("period") in (*PERIODS, ALL_PERIOD):  # 상대 기간 → 날짜 범위 (집계 단위 값은 건드리지 않는다)
             period = params.pop("period")
             if "start_date" in page.params and not (params.get("start_date") and params.get("end_date")):
-                rng = DateRange.from_args({"period": period}, today_fn())
+                rng = period_of({"period": period})
                 params["start_date"], params["end_date"] = rng.start_date, rng.end_date
 
         url = page.build_url(params)

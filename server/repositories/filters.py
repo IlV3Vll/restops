@@ -28,6 +28,9 @@ PERIODS: dict[str, str] = {
 }
 
 
+ALL_PERIOD = "all"  # '전체 기간' (첫 주문일 ~ 오늘). 날짜는 서버가 정한다: chatbot.tools.period_of
+
+
 def parse_date(value: str | None) -> date | None:
     """'YYYY-MM-DD' 문자열을 date 로. 비어 있으면 None, 형식이 틀리면 ValueError."""
     if not value:

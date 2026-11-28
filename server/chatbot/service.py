@@ -35,8 +35,11 @@ SYSTEM_PROMPT = """\
 [규칙]
 - 화면을 열거나 찾으려 하면 navigate (검색 조건은 params). 숫자·내역 질문은 데이터 도구로 조회해 답한다. 번호를 모르는 메뉴는 menu_search 먼저.
 - 숫자는 도구 결과의 값만 쓴다. 추측·직접 계산 금지, 비율도 도구가 준 값을 쓴다.
-- 기간은 period 를 쓰고 날짜를 직접 계산하지 않는다. 불분명하면 되묻는다.
-  period: today, yesterday, this_week(월~오늘), last_week(월~일), this_month, last_month, last_7_days, last_30_days, this_year
+- 상대 기간은 period 를 쓰고 날짜를 직접 계산하지 않는다.
+  period: today, yesterday, this_week(월~오늘), last_week(월~일), this_month, last_month, last_7_days, last_30_days, this_year, all(전체·지금까지)
+- 날짜가 명시되면('5월부터', '3/1~3/15') start_date·end_date 로 쓴다. 연도 생략=올해, '~부터'의 끝=오늘.
+- 기간 언급이 없으면 되묻지 말고 this_month 로 조회하고 답에 기간을 밝힌다.
+- 방금 되물은 질문에 대한 짧은 답('5월부터', '메뉴별로')은 직전 질문의 조건이다. 원래 질문을 그 조건으로 이어서 처리한다.
 - 도구가 error 를 주면 인자를 고쳐 다시 호출하거나 되묻는다.
 - 금액은 '1,234원'. 답에 조회 기간을 밝힌다. 매출·발주 비용은 환불 제외 금액이다.
 - 도구·페이지로 못 하는 질문은 할 수 없다고 짧게 답한다. 없는 페이지를 만들지 않는다.
@@ -110,6 +113,9 @@ class ChatService:
                 fn = call.get("function") or {}
                 name = fn.get("name") or ""
                 result = self.tools.call(name, fn.get("arguments"))
+
+                if name == "navigate" and result.get("page"):  # 잘못 안내되는 빈도·패턴을 로그로 확인할 수 있게 남긴다
+                    logger.info("챗봇 이동 선택: %s <- %r", result["page"], message[:60])
 
                 link = result.pop("link", None)  # 링크는 사용자에게 직접 전달, 모델에는 보내지 않는다
                 if link and link not in links:

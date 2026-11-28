@@ -42,6 +42,11 @@ class SalesReportRepository(BaseRepository):
             {**asdict(rng), "excluded": EXCLUDED_ORDER_STATUS},
         )
 
+    def first_order_date(self):
+        """가장 오래된 주문의 날짜 (주문이 없으면 None). '전체 기간' 조회의 시작일."""
+        row = self._fetch_one("SELECT MIN(ordered_at)::date AS first_date FROM orders", {})
+        return row["first_date"] if row else None
+
     def order_status_counts(self, rng: DateRange) -> list[dict]:
         """기간 내 주문 상태별 건수와 금액 (환불 포함)."""
         return self._fetch_all(

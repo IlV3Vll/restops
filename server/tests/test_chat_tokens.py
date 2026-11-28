@@ -28,6 +28,9 @@ def check(name, cond, detail=""):
 
 
 class Repo:  # 아무 메서드나 받아 고정값을 돌려주는 가짜 리포지토리
+    def first_order_date(self):
+        return None
+
     def __getattr__(self, name):
         return lambda *a, **k: {"order_count": 1, "total_sales": 1000, "avg_order_amount": 1000}
 
@@ -100,6 +103,29 @@ with webapp.app.test_request_context():
     svc = ChatService(ScriptedClient(), tools, lambda: TODAY)
     fixed = estimate_tokens(svc.system_prompt()) + estimate_tokens(json.dumps(tools.specs(), ensure_ascii=False))
     check("고정 입력(시스템 프롬프트+도구 정의) 어림 3,600토큰 이하", fixed <= 3600, f"~{fixed}")
+
+with webapp.app.test_request_context():
+    # 8) '전체 기간'(period=all): 첫 주문일 ~ 오늘, 상한보다 길면 최근 구간만
+    class FirstDateRepo(Repo):
+        def __init__(self, first): self.first = first
+        def first_order_date(self): return self.first
+
+    def sales_period(first):
+        r = FirstDateRepo(first)
+        t = build_tools(r, r, lambda: TODAY, orders=r, purchase_orders=r, menus=r, employees=r, stats=r)
+        return t.call("sales_summary", json.dumps({"period": "all"}))["period"]
+
+    check("period=all: 첫 주문일부터 오늘까지", sales_period(date(2026, 5, 3)) == ["2026-05-03", "2026-11-29"], str(sales_period(date(2026, 5, 3))))
+    check("period=all: 주문이 없으면 오늘 하루", sales_period(None) == ["2026-11-29", "2026-11-29"])
+    far = sales_period(date(2010, 1, 1))
+    check("period=all: 조회 상한을 넘으면 최근 구간으로 자른다", far[1] == "2026-11-29" and far[0] > "2023-01-01", str(far))
+    nav = tools.call("navigate", json.dumps({"endpoint": "statistics.dashboard", "params": {"period": "all"}}))
+    check("navigate 도 period=all 을 날짜로 바꾼다", nav.get("ok") and "start_date=" in nav["link"]["url"], str(nav))
+
+    # 9) 프롬프트에 날짜 명시·기본 기간·되물음 이어가기 규칙이 있다
+    sp = ChatService(ScriptedClient(), tools, lambda: TODAY).system_prompt()
+    check("프롬프트: 명시된 날짜는 start_date/end_date", "'5월부터'" in sp and "start_date" in sp)
+    check("프롬프트: 되물은 뒤 짧은 답은 직전 질문의 조건", "직전 질문" in sp)
 
 # 7) 이전 대화는 최근 MAX_HISTORY_ITEMS 건, 건당 MAX_HISTORY_CHARS 자까지만 보낸다
 raw = [{"role": "user", "content": "가" * 1000} for _ in range(10)]

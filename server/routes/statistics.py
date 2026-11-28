@@ -13,18 +13,15 @@ repo = StatisticsRepository()
 def dashboard():
     start_date = request.args.get("start_date", "").strip()
     end_date = request.args.get("end_date", "").strip()
-    period = request.args.get("period", "day")
-    sort_order = request.args.get("sort_order", "asc")
+    period = request.args.get("period", "month")
+    sort_order = request.args.get("sort_order", "desc")
 
-    norm_period = period if period in ("day", "week", "month") else "day"
-    norm_sort = sort_order if sort_order in ("asc", "desc") else "asc"
+    norm_period = period if period in ("day", "week", "month", "year") else "month"
+    norm_sort = sort_order if sort_order in ("asc", "desc") else "desc"
 
-    try:
-        selected_menus = [int(menu_id) for menu_id in request.args.getlist("menu_id")]
-    except ValueError:
-        selected_menus = []
+    selected_categories = request.args.getlist("category")
 
-    queries = {"menus": repo.list_menus}
+    queries = {"categories": repo.list_categories}
     error_message = None
     extra_defaults = {}
 
@@ -40,24 +37,22 @@ def dashboard():
         extra_defaults = {
             "menu_statistics": [],
             "daily_menu_statistics": [],
-            "ranking_statistics": [],
             "total_sales": 0,
-            "total_quantity": 0,
+            "total_order_count": 0,
             "total_cost": 0,
         }
     else:
         base_filters = {
             "start_date": start_date,
             "end_date": end_date,
-            "selected_menus": selected_menus,
+            "selected_categories": selected_categories,
             "period": norm_period,
         }
         queries.update({
             "menu_statistics": lambda: repo.menu_statistics(**base_filters),
-            "ranking_statistics": lambda: repo.ranking_statistics(**base_filters, sort_order=norm_sort),
             "daily_menu_statistics": lambda: repo.daily_menu_statistics(**base_filters, sort_order=norm_sort),
             "total_sales": lambda: repo.sales_summary(**base_filters)["total_sales"],
-            "total_quantity": lambda: repo.sales_summary(**base_filters)["total_quantity"],
+            "total_order_count": lambda: repo.sales_summary(**base_filters)["total_order_count"],
             "total_cost": lambda: repo.total_cost(start_date=start_date, end_date=end_date),
         })
 
@@ -67,7 +62,7 @@ def dashboard():
         error_message=error_message,
         start_date=start_date,
         end_date=end_date,
-        selected_menus=selected_menus,
+        selected_categories=selected_categories,
         period=norm_period,
         sort_order=norm_sort,
         active_menu="statistics",

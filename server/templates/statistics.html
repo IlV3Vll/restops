@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% from "components/macros.html" import card, empty_row %}
 
@@ -6,19 +7,18 @@
 
 {# 사이드바 메뉴 #}
 {% block sidebar %}
-<li><a href="#statistics-filter">통계 조회 조건</a></li>
-<li><a href="#statistics-summary">매출 요약</a></li>
-<li><a href="#menu-statistics">메뉴별 판매 통계</a></li>
-<li><a href="#daily-menu-statistics">날짜별 매출 통계</a></li>
-<li><a href="#ranking-statistics">인기 메뉴 순위</a></li>
+<li><a href="#statistics-filter">조회 조건</a></li>
+<li><a href="#statistics-summary">매출 현황</a></li>
+<li><a href="#menu-statistics">메뉴별 판매 현황</a></li>
+<li><a href="#daily-menu-statistics">기간별 매출 현황</a></li>
 {% endblock %}
 
 
 {# 통계 콘텐츠 #}
 {% block content %}
 
-{# 1. 통계 조회 조건 #}
-{% call card('통계 조회', id='statistics-filter', divider=True) %}
+{# 1. 조회 조건 #}
+{% call card('조회 조건', id='statistics-filter', divider=True) %}
 <form method="GET" action="{{ url_for('statistics.dashboard') }}">
     <div class="statistics-filter">
         <div class="filter-group">
@@ -37,33 +37,35 @@
                 <option value="day" {% if period == 'day' %}selected{% endif %}>일별</option>
                 <option value="week" {% if period == 'week' %}selected{% endif %}>주별</option>
                 <option value="month" {% if period == 'month' %}selected{% endif %}>월별</option>
+                <option value="year" {% if period == 'year' %}selected{% endif %}>연별</option>
             </select>
         </div>
 
         <div class="filter-group">
             <label>날짜 정렬</label>
             <select name="sort_order">
-                <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>오래된 날짜순</option>
-                <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>최신 날짜순</option>
+                <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>최신순</option>
+                <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>오래된 순</option>
             </select>
         </div>
     </div>
 
     <div class="filter-group" style="margin-top: 20px;">
-        <label>조회할 메뉴 선택 (복수 선택 가능)</label>
+        <label>조회할 메뉴 카테고리 선택 (복수 선택 가능)</label>
+
         <div class="menu-select">
-            {% for menu in menus %}
+            {% for category in categories %}
             <label>
                 <input
                     type="checkbox"
-                    name="menu_id"
-                    value="{{ menu.menu_id }}"
-                    {% if menu.menu_id in selected_menus %}checked{% endif %}
+                    name="category"
+                    value="{{ category }}"
+                    {% if category in selected_categories %}checked{% endif %}
                 >
-                {{ menu.name }}
+                {{ category }}
             </label>
             {% else %}
-            <p>등록된 메뉴가 없습니다.</p>
+            <p>등록된 카테고리가 없습니다.</p>
             {% endfor %}
         </div>
     </div>
@@ -76,29 +78,71 @@
 {% endcall %}
 
 
-{# 2. 매출 요약 (DB 실패 시 []가 넘어와도 0으로 안전하게 처리) #}
-{% call card('매출 요약', id='statistics-summary', divider=True) %}
+{# 2. 매출 현황 #}
+{% call card('매출 현황', id='statistics-summary', divider=True) %}
+
+<div class="filter-description">
+    <span class="filter-label">적용된 필터</span>
+
+    {% if start_date %}
+        <span>시작일: {{ start_date }}</span>
+    {% endif %}
+
+    {% if end_date %}
+        <span>종료일: {{ end_date }}</span>
+    {% endif %}
+
+    {% if selected_categories %}
+        <span>카테고리: {{ selected_categories | join(', ') }}</span>
+    {% else %}
+        <span>카테고리: 전체</span>
+    {% endif %}
+</div>
+
 <div class="summary-grid">
     <div class="summary-item">
-        <h3>총 매출</h3>
+        <h3>총 매출액</h3>
         <p>{{ (total_sales or 0) | won }}</p>
     </div>
 
     <div class="summary-item cost">
-        <h3>총 재료비</h3>
+        <h3>총 발주액</h3>
         <p>{{ (total_cost or 0) | won }}</p>
+
+        <small>
+            적용된 필터: 시작일 · 종료일
+        </small>
     </div>
 
     <div class="summary-item">
-        <h3>총 판매량</h3>
-        <p>{{ "{:,}".format(total_quantity or 0) }}개</p>
+        <h3>총 주문 건수</h3>
+        <p>{{ "{:,}".format(total_order_count or 0) }}건</p>
     </div>
 </div>
 {% endcall %}
 
 
-{# 3. 메뉴별 판매 통계 #}
-{% call card('메뉴별 판매 통계', id='menu-statistics', divider=True) %}
+{# 3. 메뉴별 판매 현황 #}
+{% call card('메뉴별 판매 현황', id='menu-statistics', divider=True) %}
+
+<div class="filter-description">
+    <span class="filter-label">적용된 필터</span>
+
+    {% if start_date %}
+        <span>시작일: {{ start_date }}</span>
+    {% endif %}
+
+    {% if end_date %}
+        <span>종료일: {{ end_date }}</span>
+    {% endif %}
+
+    {% if selected_categories %}
+        <span>카테고리: {{ selected_categories | join(', ') }}</span>
+    {% else %}
+        <span>카테고리: 전체</span>
+    {% endif %}
+</div>
+
 <div class="table-container">
     <table>
         <thead>
@@ -124,8 +168,49 @@
 {% endcall %}
 
 
-{# 4. 날짜별 판매 메뉴 상세 #}
-{% call card('날짜별 판매 메뉴 상세', id='daily-menu-statistics', divider=True) %}
+{# 4. 기간별 매출 현황 #}
+{% call card('기간별 매출 현황', id='daily-menu-statistics', divider=True) %}
+
+<div class="filter-description">
+    <span class="filter-label">적용된 필터</span>
+
+    {% if start_date %}
+        <span>시작일: {{ start_date }}</span>
+    {% endif %}
+
+    {% if end_date %}
+        <span>종료일: {{ end_date }}</span>
+    {% endif %}
+
+    {% if selected_categories %}
+        <span>카테고리: {{ selected_categories | join(', ') }}</span>
+    {% else %}
+        <span>카테고리: 전체</span>
+    {% endif %}
+
+    <span>
+        집계 단위:
+        {% if period == 'day' %}
+            일별
+        {% elif period == 'week' %}
+            주별
+        {% elif period == 'year' %}
+            연별
+        {% else %}
+            월별
+        {% endif %}
+    </span>
+
+    <span>
+        날짜 정렬:
+        {% if sort_order == 'asc' %}
+            오래된 날짜순
+        {% else %}
+            최신 날짜순
+        {% endif %}
+    </span>
+</div>
+
 <div class="table-container">
     <table>
         <thead>
@@ -133,50 +218,27 @@
                 <th>날짜</th>
                 <th>메뉴명</th>
                 <th>판매 수량</th>
-                <th>매출 금액</th>
+                <th>매출액</th>
             </tr>
         </thead>
         <tbody>
             {% for item in daily_menu_statistics %}
             <tr>
-                <td>{{ item.period_start.strftime('%Y-%m-%d') }}</td>
+                <td>
+                    {% if period == 'year' %}
+                        {{ item.period_start.strftime('%Y년') }}
+                    {% elif period == 'month' %}
+                        {{ item.period_start.strftime('%Y년 %m월') }}
+                    {% else %}
+                        {{ item.period_start.strftime('%Y-%m-%d') }}
+                    {% endif %}
+                </td>
                 <td>{{ item.menu_name }}</td>
                 <td>{{ "{:,}".format(item.total_quantity) }}개</td>
                 <td>{{ item.total_sales | won }}</td>
             </tr>
             {% else %}
             {{ empty_row(4, '조회된 판매 메뉴가 없습니다.') }}
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-{% endcall %}
-
-
-{# 5. 기간별 인기 메뉴 순위 #}
-{% call card('기간별 인기 메뉴 순위', id='ranking-statistics', divider=True) %}
-<div class="table-container">
-    <table>
-        <thead>
-            <tr>
-                <th>기간</th>
-                <th>순위</th>
-                <th>메뉴명</th>
-                <th>판매 수량</th>
-                <th>판매 금액</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in ranking_statistics %}
-            <tr>
-                <td>{{ item.period_start.strftime('%Y-%m-%d') }}</td>
-                <td class="ranking-number">{{ item.ranking }}위</td>
-                <td>{{ item.menu_name }}</td>
-                <td>{{ "{:,}".format(item.total_quantity) }}개</td>
-                <td>{{ item.total_sales | won }}</td>
-            </tr>
-            {% else %}
-            {{ empty_row(5, '조회된 인기 메뉴가 없습니다.') }}
             {% endfor %}
         </tbody>
     </table>

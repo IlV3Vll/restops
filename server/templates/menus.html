@@ -79,7 +79,6 @@
             <thead>
                 <tr>
                     <th>식자재</th>
-                    <th>1인분 필요량</th>
                     <th>현재 재고</th>
                 </tr>
             </thead>
@@ -87,7 +86,6 @@
                 {% for item in recipe %}
                 <tr>
                     <td>{{ item.ingredient_name }}</td>
-                    <td>{{ item.required_quantity }}{{ item.unit }}</td>
                     <td>{{ item.stock_quantity }}{{ item.unit }}</td>
                 </tr>
                 {% else %}

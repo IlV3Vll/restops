@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}식당 운영 시스템{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+    {% include "components/header.html" %}
+
+    <div class="container">
+        <aside>
+            <ul class="sidebar-menu">
+                {% block sidebar %}{% endblock %}
+            </ul>
+        </aside>
+
+        <main>
+            {# 모든 페이지 공통 안내. 처리 결과(성공/경고/오류)는 notices.notify() → flash, 입력 오류는 error_message #}
+            {% set flashes = get_flashed_messages(with_categories=true) %}
+            {% if flashes %}
+            <div class="flash-layer">
+                {% for level, message in flashes %}
+                <div class="alert alert-{{ level }}" role="status" title="클릭하면 닫힙니다">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if error_message %}
+            <div class="alert alert-error">{{ error_message }}</div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% include "components/confirm_dialog.html" %}
+    {% include "components/chat_widget.html" %}
+    <script src="{{ url_for('static', filename='js/confirm.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

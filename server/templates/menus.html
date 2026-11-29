@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import empty_row, pagination %}
+
+{# 레시피 한 줄(식자재 선택 + 필요량). 등록 폼과 JS 의 새 줄 템플릿이 함께 쓴다 #}
+{% macro recipe_row(options, ingredient_id='', quantity='') -%}
+<div class="form-group recipe-row">
+    <select name="ingredient_id[]" aria-label="식자재">
+        <option value="">식자재 선택</option>
+        {% for opt in options %}
+        <option value="{{ opt.ingredient_id }}" {{ 'selected' if ingredient_id|string == opt.ingredient_id|string else '' }}>{{ opt.name }} ({{ opt.unit }})</option>
+        {% endfor %}
+    </select>
+    <input type="number" name="required_quantity[]" value="{{ quantity }}" min="1" step="1" placeholder="1인분 필요량" aria-label="1인분 필요량">
+    <button type="button" class="btn btn-sm" data-remove-recipe-row>삭제</button>
+</div>
+{%- endmacro %}
+
+{% block title %}메뉴 조회{% endblock %}
+
+{% block sidebar %}
+<li><a href="#menu-list">메뉴 목록</a></li>
+<li><a href="#menu-create">메뉴 추가</a></li>
+{% endblock %}
+
+{% block content %}
+{# 목록 + 선택한 건 상세 2단 레이아웃과 검색창은 주문·재고 화면의 CSS(orders-*, stock-*)를 그대로 쓴다 #}
+<div class="orders-layout">
+    <div class="orders-left">
+        <div class="content-card" id="menu-list">
+            <div class="stock-header">
+                <h2>메뉴 조회</h2>
+
+                <form method="GET" action="{{ url_for('menus.list_menus') }}" class="stock-search">
+                    <input
+                        type="search"
+                        name="q"
+                        value="{{ search_query }}"
+                        placeholder="메뉴명·카테고리 검색"
+                        aria-label="메뉴명·카테고리 검색"
+                    >
+                    <button type="submit" class="btn btn-primary">검색</button>
+
+                    {% if search_query %}
+                    <a href="{{ url_for('menus.list_menus') }}" class="btn btn-sm">초기화</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>메뉴 번호</th>
+                        <th>메뉴명</th>
+                        <th>카테고리</th>
+                        <th>가격</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for menu in menus %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('menus.list_menus',
+                                                q=search_query or none,
+                                                page=pager.page.query_value(),
+                                                selected_menu_ID=menu.menu_id) }}">
+                                {{ menu.menu_id }}
+                            </a>
+                        </td>
+                        <td>{{ menu.name }}</td>
+                        <td>{{ menu.category or '-' }}</td>
+                        <td>{{ menu.price | won }}</td>
+                    </tr>
+                    {% else %}
+                    {{ empty_row(4, '조회된 메뉴가 없습니다.') }}
+                    {% endfor %}
+                </tbody>
+            </table>
+            {{ pagination(pager, 'menus.list_menus', {'q': search_query or none}) }}
+        </div>
+
+        <!-- 메뉴 추가: 발주 등록과 같이 항상 펼쳐 둔다. 등록에 실패하면 입력값을 채운 채 다시 그린다 -->
+        <div class="content-card menu-create" id="menu-create">
+            <h2>메뉴 추가</h2>
+            <hr>
+            <form method="POST" action="{{ url_for('menus.create_menu') }}">
+                <div class="form-group">
+                    <label for="menu-name">메뉴명</label>
+                    <input id="menu-name" type="text" name="name" value="{{ form.name if form else '' }}" maxlength="100" required>
+                    <label for="menu-category">카테고리</label>
+                    <input id="menu-category" type="text" name="category" value="{{ form.category if form else '' }}" maxlength="100" placeholder="선택">
+                    <label for="menu-price">가격(원)</label>
+                    <input id="menu-price" type="number" name="price" value="{{ form.price if form else '' }}" min="0" step="1" required>
+                </div>
+
+                <h4>레시피 <small>(선택 · 1인분 기준)</small></h4>
+                <div id="recipe-rows">
+                    {% if form and form.recipe %}
+                    {% for ing_id, qty in form.recipe %}{{ recipe_row(ingredient_options, ing_id, qty) }}{% endfor %}
+                    {% else %}
+                    {{ recipe_row(ingredient_options) }}
+                    {% endif %}
+                </div>
+                <template id="recipe-row-template">{{ recipe_row(ingredient_options) }}</template>
+
+                <button type="button" class="btn btn-sm" id="add-recipe-row">+ 식자재 추가</button>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">메뉴 등록</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 오른쪽: 선택한 메뉴의 레시피 -->
+    <div class="orders-right" id="menu-recipe">
+        <h2>
+            레시피
+            {% if selected_menu %}
+            <span class="detail-id">({{ selected_menu.name }} · {{ selected_menu.price | won }})</span>
+            {% endif %}
+        </h2>
+
+        {% if selected_menu %}
+        <table>
+            <thead>
+                <tr>
+                    <th>식자재</th>
+                    <th>현재 재고</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in recipe %}
+                <tr>
+                    <td>{{ item.ingredient_name }}</td>
+                    <td>{{ item.stock_quantity }}{{ item.unit }}</td>
+                </tr>
+                {% else %}
+                {{ empty_row(3, '등록된 레시피가 없습니다.') }}
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {# 삭제: 버튼을 누르면 공통 확인창(confirm.js)이 뜬다. 확인창은 JS 로 동작하므로 JS 가 켜졌을 때만 버튼을 보여 준다 #}
+        <div class="danger-zone" data-js-only hidden>
+            <form method="POST" action="{{ url_for('menus.delete_menu', menu_id=selected_menu.menu_id) }}"
+                  data-confirm="'{{ selected_menu.name }}' 메뉴와 레시피 {{ recipe | length }}건이 삭제되며 되돌릴 수 없습니다. 주문 내역에서 사용된 메뉴는 삭제되지 않습니다."
+                  data-confirm-title="메뉴 삭제" data-confirm-ok="삭제" data-confirm-danger>
+                <input type="hidden" name="q" value="{{ search_query }}">
+                <input type="hidden" name="page" value="{{ pager.page.number if pager else 1 }}">
+                <button type="submit" class="btn btn-danger">이 메뉴 삭제</button>
+            </form>
+        </div>
+        {% else %}
+        <div class="detail-empty">
+            <p>선택된 메뉴가 없습니다.</p>
+            <p>왼쪽 메뉴 목록에서 메뉴 번호를 눌러주세요.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menus.js') }}" defer></script>
+{% endblock %}

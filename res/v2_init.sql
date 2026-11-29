@@ -1,0 +1,260 @@
+-- 1. 주문/발주 상태 ENUM 타입
+CREATE TYPE order_status AS ENUM (
+    'PAID',
+    'IN_DELIVERY',
+    'COMPLETED',
+    'REFUNDED'
+);
+
+-- 2. 기본 마스터 테이블 (부모 테이블)
+CREATE TABLE menus (
+    menu_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    price NUMERIC(12, 2) NOT NULL,
+    category VARCHAR(100),
+
+    CONSTRAINT chk_menu_price
+        CHECK (price >= 0)
+);
+
+CREATE TABLE ingredients (
+    ingredient_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    stock_quantity INT NOT NULL DEFAULT 0,
+    unit VARCHAR(50) NOT NULL,
+
+    CONSTRAINT chk_ingredient_stock
+        CHECK (stock_quantity >= 0)
+);
+
+CREATE TABLE employees (
+    employee_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    role VARCHAR(100) NOT NULL,
+    salary NUMERIC(12, 2),
+
+    CONSTRAINT chk_employee_salary
+        CHECK (salary IS NULL OR salary >= 0)
+);
+
+CREATE TABLE customers (
+    customer_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    phone_number VARCHAR(50),
+    address VARCHAR(255)
+);
+
+-- 3. 레시피 (메뉴와 재료 매핑)
+CREATE TABLE recipes (
+    recipe_id SERIAL PRIMARY KEY,
+    menu_id INT NOT NULL REFERENCES menus(menu_id) ON DELETE CASCADE,
+    ingredient_id INT NOT NULL REFERENCES ingredients(ingredient_id),
+    required_quantity INT NOT NULL,
+
+    CONSTRAINT chk_recipe_quantity
+        CHECK (required_quantity > 0),
+
+    CONSTRAINT uq_recipe_menu_ingredient
+        UNIQUE (menu_id, ingredient_id)
+);
+
+-- 4. 발주(Purchase Order) 관련 테이블
+CREATE TABLE purchase_orders (
+    purchase_order_id SERIAL PRIMARY KEY,
+    employee_id INT REFERENCES employees(employee_id),
+    status order_status NOT NULL DEFAULT 'PAID',
+    total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    processed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_purchase_order_amount
+        CHECK (total_amount >= 0)
+);
+
+CREATE TABLE purchase_order_logs (
+    purchase_order_log_id SERIAL PRIMARY KEY,
+    purchase_order_id INT NOT NULL REFERENCES purchase_orders(purchase_order_id) ON DELETE CASCADE,
+    employee_id INT,
+    status order_status NOT NULL,
+    total_amount NUMERIC(12, 2),
+    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_purchase_log_amount
+        CHECK (total_amount IS NULL OR total_amount >= 0)
+);
+
+CREATE TABLE purchase_order_items (
+    purchase_order_item_id SERIAL PRIMARY KEY,
+    purchase_order_id INT NOT NULL REFERENCES purchase_orders(purchase_order_id) ON DELETE CASCADE,
+    ingredient_id INT NOT NULL REFERENCES ingredients(ingredient_id),
+    quantity INT NOT NULL,
+    unit_price NUMERIC(12, 2) NOT NULL,
+
+    CONSTRAINT chk_purchase_item_quantity
+        CHECK (quantity > 0),
+
+    CONSTRAINT chk_purchase_item_price
+        CHECK (unit_price >= 0)
+);
+
+--테이블 삽입 시, 트리거
+CREATE OR REPLACE FUNCTION fn_log_purchase_orders_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    INSERT INTO purchase_order_logs (
+        purchase_order_id,
+        employee_id,
+        status,
+        total_amount
+    )
+    VALUES (
+        NEW.purchase_order_id,
+        NEW.employee_id,
+        NEW.status,
+        NEW.total_amount
+    );
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_purchase_orders_after_insert
+AFTER INSERT ON purchase_orders
+FOR EACH ROW
+EXECUTE FUNCTION fn_log_purchase_orders_insert();
+
+-- 테이블 속성 수정 시, 트리거
+CREATE OR REPLACE FUNCTION fn_log_purchase_orders_status_update()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    INSERT INTO purchase_order_logs (
+        purchase_order_id,
+        employee_id,
+        status,
+        total_amount
+    )
+    VALUES (
+        NEW.purchase_order_id,
+        NEW.employee_id,
+        NEW.status,
+        NEW.total_amount
+    );
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_purchase_orders_after_status_update
+AFTER UPDATE OF status ON purchase_orders
+FOR EACH ROW
+WHEN (OLD.status IS DISTINCT FROM NEW.status)
+EXECUTE FUNCTION fn_log_purchase_orders_status_update();
+
+-- 5. 고객 주문(Customer Order) 관련 테이블
+CREATE TABLE orders (
+    order_id SERIAL PRIMARY KEY,
+    customer_id INT REFERENCES customers(customer_id),
+    order_type VARCHAR(20) NOT NULL DEFAULT 'DELIVERY',
+    status order_status NOT NULL DEFAULT 'PAID',
+    total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    ordered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_order_type
+        CHECK (order_type IN ('HALL', 'DELIVERY')),
+
+    CONSTRAINT chk_hall_order_status
+        CHECK (
+            order_type <> 'HALL'
+            OR status IN ('PAID', 'REFUNDED')
+        ),
+
+    CONSTRAINT chk_order_amount
+        CHECK (total_amount >= 0)
+);
+
+CREATE TABLE order_logs (
+    order_log_id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
+    customer_id INT,
+    status order_status NOT NULL,
+    total_amount NUMERIC(12, 2),
+    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_order_log_amount
+        CHECK (total_amount IS NULL OR total_amount >= 0)
+);
+
+CREATE TABLE order_items (
+    order_item_id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
+    menu_id INT NOT NULL REFERENCES menus(menu_id),
+    quantity INT NOT NULL,
+    unit_price NUMERIC(12, 2) NOT NULL,
+
+    CONSTRAINT chk_order_item_quantity
+        CHECK (quantity > 0),
+
+    CONSTRAINT chk_order_item_price
+        CHECK (unit_price >= 0)
+);
+
+--orders 테이블 데이터 추가 시, 트리거
+CREATE OR REPLACE FUNCTION fn_log_orders_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    INSERT INTO order_logs (
+        order_id,
+        customer_id,
+        status,
+        total_amount
+    )
+    VALUES (
+        NEW.order_id,
+        NEW.customer_id,
+        NEW.status,
+        NEW.total_amount
+    );
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_orders_after_insert
+AFTER INSERT ON orders
+FOR EACH ROW
+EXECUTE FUNCTION fn_log_orders_insert();
+
+-- orders 처리상태 업데이트 시, 트리거
+CREATE OR REPLACE FUNCTION fn_log_orders_status_update()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    INSERT INTO order_logs (
+        order_id,
+        customer_id,
+        status,
+        total_amount
+    )
+    VALUES (
+        NEW.order_id,
+        NEW.customer_id,
+        NEW.status,
+        NEW.total_amount
+    );
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_orders_after_status_update
+AFTER UPDATE OF status ON orders
+FOR EACH ROW
+WHEN (OLD.status IS DISTINCT FROM NEW.status)
+EXECUTE FUNCTION fn_log_orders_status_update();

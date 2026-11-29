@@ -1,0 +1,161 @@
+{#
+  공통 UI 매크로
+  사용법:  {% from "components/macros.html" import card, empty_row %}
+#}
+
+{# 제목이 있는 카드. {% call card('제목', id='x', divider=True) %}내용{% endcall %} #}
+{% macro card(title, id=None, divider=False) -%}
+<div class="content-card"{% if id %} id="{{ id }}"{% endif %}>
+    <h2>{{ title }}</h2>
+    {% if divider %}<hr>{% endif %}
+    {{ caller() }}
+</div>
+{%- endmacro %}
+
+
+{# 데이터가 없을 때 표시하는 표의 한 줄 #}
+{% macro empty_row(colspan, message) -%}
+<tr><td colspan="{{ colspan }}" class="empty-row">{{ message }}</td></tr>
+{%- endmacro %}
+
+
+{# <select> 안에 들어갈 <option> 목록. options = ((값, 표시명), ...) #}
+{% macro option_list(options, selected) -%}
+{% for value, label in options -%}
+<option value="{{ value }}" {{ 'selected' if selected == value else '' }}>{{ label }}</option>
+{% endfor %}
+{%- endmacro %}
+
+
+{#
+  이전/다음 페이지 이동 (페이지가 하나뿐이면 아무것도 그리지 않는다).
+  pager    : PagedResult (render_query_page 가 `pager` 로 전달)
+  endpoint : 목록 화면의 endpoint (예: 'stock.list_ingredients')
+  params   : 페이지를 넘겨도 유지할 검색 조건 {이름: 값}. page 는 자동으로 붙는다. 값이 None 이면 URL 에서 빠진다.
+#}
+{% macro pagination(pager, endpoint, params) -%}
+{% if pager and (pager.has_prev or pager.has_next) %}
+<nav class="pagination" aria-label="페이지 이동">
+    {% if pager.has_prev %}
+    <a href="{{ url_for(endpoint, **dict(params, page=pager.page.query_value(-1))) }}">← 이전</a>
+    {% else %}
+    <span class="disabled">← 이전</span>
+    {% endif %}
+    <span class="current">{{ pager.page.number }} 페이지</span>
+    {% if pager.has_next %}
+    <a href="{{ url_for(endpoint, **dict(params, page=pager.page.query_value(1))) }}">다음 →</a>
+    {% else %}
+    <span class="disabled">다음 →</span>
+    {% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+
+{# 주문/발주 공통 검색 폼 (기간 + 처리 상태). flt 는 OrderFilter #}
+
+{% macro order_filter_form(action, flt, options, show_order_type=False) -%}
+<form method="GET" action="{{ action }}">
+    <div class="form-group">
+        <label>시작일</label>
+        <input type="date" name="start_date"
+               value="{{ flt.start_date or '' }}">
+
+        <label>종료일</label>
+        <input type="date" name="end_date"
+               value="{{ flt.end_date or '' }}">
+
+        {% if show_order_type %}
+        <label>주문 유형</label>
+        <select name="order_type">
+            <option value="">전체 유형</option>
+            <option value="HALL"
+                {% if flt.order_type == 'HALL' %}selected{% endif %}>
+                매장
+            </option>
+            <option value="DELIVERY"
+                {% if flt.order_type == 'DELIVERY' %}selected{% endif %}>
+                배달
+            </option>
+        </select>
+        {% endif %}
+
+        <label>처리 상태</label>
+        <select name="status">
+            <option value="">전체 상태</option>
+            {{ option_list(options, flt.status) }}
+        </select>
+
+        <button type="submit" class="btn btn-primary">검색</button>
+        <a href="{{ action }}" class="btn btn-sm">전체보기</a>
+    </div>
+</form>
+{%- endmacro %}
+
+
+
+{#
+  주문/발주 공통 우측 상세 패널.
+  items 의 각 행은 item_name / quantity / unit_price / sub_total 키를 가진다 (주문·발주의 find_items 가 SQL 별칭으로 맞춘다).
+  labels = {title, id_label, name_header, no_items, no_selection, hint}
+#}
+{% macro order_detail_panel(selected_id, items, labels) -%}
+<div class="orders-right">
+    <h2>
+        {{ labels.title }}
+        {% if selected_id %}
+        <span class="detail-id">({{ labels.id_label }}: {{ selected_id }})</span>
+        {% endif %}
+    </h2>
+
+    {% if selected_id %}
+    <table>
+        <thead>
+            <tr>
+                <th>{{ labels.name_header }}</th>
+                <th>수량</th>
+                <th>개당 가격</th>
+                <th>합계</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ item.item_name }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.unit_price | won }}</td>
+                <td>{{ item.sub_total | won }}</td>
+            </tr>
+            {% if not loop.last %}
+            <tr><td colspan="4" class="items-separator">+</td></tr>
+            {% endif %}
+            {% else %}
+            {{ empty_row(4, labels.no_items) }}
+            {% endfor %}
+
+            {% if items %}
+            <tr class="items-total">
+                <td colspan="3" class="label">총계</td>
+                <td>{{ items | sum(attribute='sub_total') | won }}</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="detail-empty">
+        <p>{{ labels.no_selection }}</p>
+        <p>{{ labels.hint }}</p>
+    </div>
+    {% endif %}
+</div>
+{%- endmacro %}
+
+
+{# 홈 화면 바로가기 카드. url 이 없으면 버튼 없이 안내만 표시 #}
+{% macro shortcut_card(title, description, url=None) -%}
+<div class="shortcut-card">
+    <h3>{{ title }}</h3>
+    <p>{{ description }}</p>
+    {% if url %}<a href="{{ url }}" class="btn btn-primary">이동하기</a>{% endif %}
+</div>
+{%- endmacro %}

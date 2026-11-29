@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import card, shortcut_card %}
+
+{% block sidebar %}
+<li><a href="{{ url_for('main.index') }}">대시보드 홈</a></li>
+<li><a href="{{ url_for('purchase_orders.list_orders') }}">발주 바로가기</a></li>
+<li><a href="{{ url_for('orders.list_orders') }}">주문 바로가기</a></li>
+<li><a href="{{ url_for('menus.list_menus') }}">메뉴 조회 바로가기</a></li>
+<li><a href="{{ url_for('employees.list_employees') }}">직원 조회 바로가기</a></li>
+{% endblock %}
+
+{% block content %}
+{% call card('식당 운영 시스템 홈') %}
+<p class="page-lead">상단 메뉴 또는 아래 바로가기를 통해 원하는 업무를 선택해 주세요.</p>
+
+<div class="shortcut-list">
+    {{ shortcut_card('📦 발주 관리', '식자재 발주 등록 및 내역을 조회합니다.', url_for('purchase_orders.list_orders')) }}
+    {{ shortcut_card('🍽️ 주문 관리', '매장 주문 내역을 확인합니다.', url_for('orders.list_orders')) }}
+    {{ shortcut_card('📋 메뉴 조회', '메뉴 목록과 메뉴별 레시피를 확인합니다.', url_for('menus.list_menus')) }}
+    {{ shortcut_card('📊 재고 및 통계', '현재 식자재 재고와 매출 통계를 확인합니다. (준비중)') }}
+</div>
+{% endcall %}
+{% endblock %}

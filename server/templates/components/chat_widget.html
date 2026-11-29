@@ -1,0 +1,19 @@
+{# 모든 페이지 우하단에 표시되는 챗봇 위젯. 동작은 static/js/chat.js #}
+<div id="chat-widget" data-endpoint="{{ url_for('chat.ask') }}">
+    <button id="chat-toggle" type="button" aria-label="도우미 열기" aria-expanded="false">💬</button>
+
+    <section id="chat-panel" hidden aria-label="운영 도우미">
+        <header class="chat-header">
+            <strong>운영 도우미</strong>
+            <button id="chat-close" type="button" aria-label="닫기">×</button>
+        </header>
+
+        <div id="chat-log" role="log" aria-live="polite"></div>
+
+        <form id="chat-form" autocomplete="off">
+            <input id="chat-input" type="text" maxlength="500"
+                   placeholder="예: 지난달 매출 얼마야? / 환불된 주문 보여줘" aria-label="질문 입력">
+            <button type="submit" class="btn btn-primary">전송</button>
+        </form>
+    </section>
+</div>
